@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="HK 713 ADW &amp; Final Pay — offline Hong Kong Employment Ordinance (Cap. 57) 12-month Average Daily Wage (ADW), payment in lieu of notice, and untaken annual leave calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HK 713 ADW &amp; Final Pay">
+  <meta property="og:description" content="Calculate Hong Kong Employment Ordinance 713 12-month ADW, payment in lieu of notice, and untaken annual leave payout locally offline.">
+  <title>HK 713 ADW &amp; Final Pay</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">HK 713 ADW &amp; Final Pay</strong>
+          <span class="region-badge" data-text="regionBadge">HK Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated Final Settlement</span>
+        <span id="statusPill" class="status-pill" data-status="uplift">EO Cap. 57 · 713 Formula</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalPayoutValue" dir="ltr">HK$0.00</output>
+        <span id="adwInline" class="sub-metric num" dir="ltr"></span>
+      </div>
+      <div class="hero-foot-grid">
+        <div class="foot-cell">
+          <span class="muted" data-text="heroAdwLabel">713 Daily Wage (ADW)</span>
+          <strong id="heroAdw" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="foot-cell">
+          <span class="muted" data-text="heroPilnLabel">Payment in Lieu of Notice</span>
+          <strong id="heroPiln" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="foot-cell">
+          <span class="muted" data-text="heroAlLabel">Untaken Annual Leave</span>
+          <strong id="heroAl" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div id="heroSpCell" class="foot-cell" hidden>
+          <span class="muted" data-text="heroSpLabel">Severance / LSP</span>
+          <strong id="heroSp" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+      </div>
+      <p id="trapBanner" class="insight-banner"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="periodLabel">12-Month Lookback Period</span>
+        <div class="seg-row-3" role="group">
+          <button type="button" class="seg-btn" data-period="365" data-text="period365">365d (12m)</button>
+          <button type="button" class="seg-btn" data-period="366" data-text="period366">366d (Leap)</button>
+          <button type="button" class="seg-btn" data-period="custom" data-text="periodCustom">Custom (&lt;12m)</button>
+        </div>
+      </div>
+
+      <div id="standardWageGrid" class="num-grid">
+        <div class="field">
+          <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
+          <div class="stepper">
+            <button id="baseDown" type="button" aria-label="-1000">−1k</button>
+            <input id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="500" value="22000">
+            <button id="baseUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <small id="grossEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
+          <div class="stepper">
+            <button id="varDown" type="button" aria-label="-2000">−2k</button>
+            <input id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="36000">
+            <button id="varUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="customWageGrid" class="num-grid" hidden>
+        <div class="field">
+          <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
+          <div class="stepper">
+            <button id="customDaysDown" type="button" aria-label="-15">−15</button>
+            <input id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <button id="customDaysUp" type="button" aria-label="+15">+15</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
+          <div class="stepper">
+            <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
+            <input id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="150000">
+            <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
+          <div class="stepper">
+            <button id="disDaysDown" type="button" aria-label="-1">−1</button>
+            <input id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <button id="disDaysUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
+          <div class="stepper">
+            <button id="disPayDown" type="button" aria-label="-500">−500</button>
+            <input id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="100" value="0">
+            <button id="disPayUp" type="button" aria-label="+500">+500</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="noticeModeLabel">Notice Pay Direction</span>
+        <div class="seg-row-3" role="group">
+          <button type="button" class="seg-btn" data-notice-mode="receive" data-text="noticeReceive">Receive PILN (+)</button>
+          <button type="button" class="seg-btn" data-notice-mode="none" data-text="noticeNone">Notice Served (0)</button>
+          <button type="button" class="seg-btn" data-notice-mode="pay" data-text="noticePay">Pay PILN (−)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="noticeLength" class="label" data-text="noticeLenLabel">Notice Period</label>
+          <div class="notice-row">
+            <div class="stepper">
+              <button id="noticeDown" type="button" aria-label="-1">−1</button>
+              <input id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <button id="noticeUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="unit-toggle" role="group">
+              <button type="button" class="unit-btn" data-notice-unit="months" data-text="unitMonths">Months</button>
+              <button type="button" class="unit-btn" data-notice-unit="days" data-text="unitDays">Days</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
+          <div class="stepper">
+            <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
+            <input id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.5" value="5">
+            <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="spScopeLabel">Severance / Long Service Payment (EO s.31G)</span>
+        <div class="seg-row-2" role="group">
+          <button type="button" class="seg-btn" data-sp-mode="off" data-text="spOff">713 Notice + Leave Only</button>
+          <button type="button" class="seg-btn" data-sp-mode="on" data-text="spOn">+ Include Severance / LSP</button>
+        </div>
+      </div>
+
+      <div id="spGrid" class="sp-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
+            <div class="stepper">
+              <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="3">
+              <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
+            <div class="stepper">
+              <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+        </div>
+        <p id="spNote" class="muted"></p>
+      </div>
+    </section>
+
+    <section class="card breakdown-card">
+      <h2 class="card-title" data-text="auditTitle">713 Calculation Audit</h2>
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdNetWages">Adjusted Wages</span>
+          <strong id="bdNetWages" class="num" dir="ltr">HK$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNetDays">Adjusted Days</span>
+          <strong id="bdNetDays" class="num" dir="ltr">365 d</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAdw">713 ADW</span>
+          <strong id="bdAdw" class="num accent-text" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAmw">713 AMW</span>
+          <strong id="bdAmw" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+      </div>
+
+      <p class="statutory-bar" data-text="statutoryBar"></p>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy 713 Breakdown</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; 713 Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">HK Employment Ordinance (Cap. 57) — 713 Formula</h3>
+      <p data-text="rulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="constantsHeading">2025–2026 Official Constants &amp; Sources</h3>
+      <p data-text="constantsBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="hk-severance-pay.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-severance-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
