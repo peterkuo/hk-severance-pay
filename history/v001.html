@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="HK 713 ADW &amp; Final Pay — offline Hong Kong Employment Ordinance (Cap. 57) 12-month Average Daily Wage (ADW), payment in lieu of notice, and untaken annual leave calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HK 713 ADW &amp; Final Pay">
+  <meta property="og:description" content="Calculate Hong Kong Employment Ordinance 713 12-month ADW, payment in lieu of notice, and untaken annual leave payout locally offline.">
+  <title>HK 713 ADW &amp; Final Pay</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #222a2e;
+  --muted: #556168;
+  --accent: #1f4e5f;
+  --accent-soft: #e4edf0;
+  --warn: #8c5310;
+  --warn-soft: #fbf2e1;
+  --danger: #9e3229;
+  --danger-soft: #faeae8;
+  --line: #dfe1dc;
+  --soft: #eae9e2;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "PingFang HK", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="warn"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="negative"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#totalPayoutValue {
+  font-size: clamp(2rem, 6.8vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.hero-foot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.foot-cell {
+  display: grid;
+  gap: 2px;
+}
+
+.foot-cell strong {
+  font-size: 0.98rem;
+}
+
+.insight-banner {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.insight-banner[data-tone="neutral"] {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.insight-banner[data-tone="warn"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.seg-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 8px;
+  min-height: 46px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 46px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--soft);
+  padding: 8px 8px;
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.notice-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.unit-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.unit-btn {
+  min-width: 56px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.unit-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.sp-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.sp-panel p { margin: 0 }
+
+.card-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.statutory-bar {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .seg-row-3 { grid-template-columns: 1fr }
+  .seg-row-2 { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .notice-row { grid-template-columns: 1fr }
+  .unit-toggle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #222a2e4d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top-btn {
+  width: 100%;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">HK 713 ADW &amp; Final Pay</strong>
+          <span class="region-badge" data-text="regionBadge">HK Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated Final Settlement</span>
+        <span id="statusPill" class="status-pill" data-status="uplift">EO Cap. 57 · 713 Formula</span>
+      </div>
+      <div class="hero-metric">
+        <output id="totalPayoutValue" dir="ltr">HK$0.00</output>
+        <span id="adwInline" class="sub-metric num" dir="ltr"></span>
+      </div>
+      <div class="hero-foot-grid">
+        <div class="foot-cell">
+          <span class="muted" data-text="heroAdwLabel">713 Daily Wage (ADW)</span>
+          <strong id="heroAdw" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="foot-cell">
+          <span class="muted" data-text="heroPilnLabel">Payment in Lieu of Notice</span>
+          <strong id="heroPiln" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="foot-cell">
+          <span class="muted" data-text="heroAlLabel">Untaken Annual Leave</span>
+          <strong id="heroAl" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+        <div id="heroSpCell" class="foot-cell" hidden>
+          <span class="muted" data-text="heroSpLabel">Severance / LSP</span>
+          <strong id="heroSp" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+      </div>
+      <p id="trapBanner" class="insight-banner"></p>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="periodLabel">12-Month Lookback Period</span>
+        <div class="seg-row-3" role="group">
+          <button type="button" class="seg-btn" data-period="365" data-text="period365">365d (12m)</button>
+          <button type="button" class="seg-btn" data-period="366" data-text="period366">366d (Leap)</button>
+          <button type="button" class="seg-btn" data-period="custom" data-text="periodCustom">Custom (&lt;12m)</button>
+        </div>
+      </div>
+
+      <div id="standardWageGrid" class="num-grid">
+        <div class="field">
+          <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
+          <div class="stepper">
+            <button id="baseDown" type="button" aria-label="-1000">−1k</button>
+            <input id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="500" value="22000">
+            <button id="baseUp" type="button" aria-label="+1000">+1k</button>
+          </div>
+          <small id="grossEquiv" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
+          <div class="stepper">
+            <button id="varDown" type="button" aria-label="-2000">−2k</button>
+            <input id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="36000">
+            <button id="varUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="customWageGrid" class="num-grid" hidden>
+        <div class="field">
+          <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
+          <div class="stepper">
+            <button id="customDaysDown" type="button" aria-label="-15">−15</button>
+            <input id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <button id="customDaysUp" type="button" aria-label="+15">+15</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
+          <div class="stepper">
+            <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
+            <input id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="150000">
+            <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
+          <div class="stepper">
+            <button id="disDaysDown" type="button" aria-label="-1">−1</button>
+            <input id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <button id="disDaysUp" type="button" aria-label="+1">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
+          <div class="stepper">
+            <button id="disPayDown" type="button" aria-label="-500">−500</button>
+            <input id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="100" value="0">
+            <button id="disPayUp" type="button" aria-label="+500">+500</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="noticeModeLabel">Notice Pay Direction</span>
+        <div class="seg-row-3" role="group">
+          <button type="button" class="seg-btn" data-notice-mode="receive" data-text="noticeReceive">Receive PILN (+)</button>
+          <button type="button" class="seg-btn" data-notice-mode="none" data-text="noticeNone">Notice Served (0)</button>
+          <button type="button" class="seg-btn" data-notice-mode="pay" data-text="noticePay">Pay PILN (−)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="noticeLength" class="label" data-text="noticeLenLabel">Notice Period</label>
+          <div class="notice-row">
+            <div class="stepper">
+              <button id="noticeDown" type="button" aria-label="-1">−1</button>
+              <input id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <button id="noticeUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="unit-toggle" role="group">
+              <button type="button" class="unit-btn" data-notice-unit="months" data-text="unitMonths">Months</button>
+              <button type="button" class="unit-btn" data-notice-unit="days" data-text="unitDays">Days</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
+          <div class="stepper">
+            <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
+            <input id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.5" value="5">
+            <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="spScopeLabel">Severance / Long Service Payment (EO s.31G)</span>
+        <div class="seg-row-2" role="group">
+          <button type="button" class="seg-btn" data-sp-mode="off" data-text="spOff">713 Notice + Leave Only</button>
+          <button type="button" class="seg-btn" data-sp-mode="on" data-text="spOn">+ Include Severance / LSP</button>
+        </div>
+      </div>
+
+      <div id="spGrid" class="sp-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
+            <div class="stepper">
+              <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="3">
+              <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
+            <div class="stepper">
+              <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+        </div>
+        <p id="spNote" class="muted"></p>
+      </div>
+    </section>
+
+    <section class="card breakdown-card">
+      <h2 class="card-title" data-text="auditTitle">713 Calculation Audit</h2>
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdNetWages">Adjusted Wages</span>
+          <strong id="bdNetWages" class="num" dir="ltr">HK$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNetDays">Adjusted Days</span>
+          <strong id="bdNetDays" class="num" dir="ltr">365 d</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAdw">713 ADW</span>
+          <strong id="bdAdw" class="num accent-text" dir="ltr">HK$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAmw">713 AMW</span>
+          <strong id="bdAmw" class="num" dir="ltr">HK$0.00</strong>
+        </div>
+      </div>
+
+      <p class="statutory-bar" data-text="statutoryBar"></p>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy 713 Breakdown</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; 713 Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">HK Employment Ordinance (Cap. 57) — 713 Formula</h3>
+      <p data-text="rulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="constantsHeading">2025–2026 Official Constants &amp; Sources</h3>
+      <p data-text="constantsBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-severance-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Hong Kong-specific app: UI supports Traditional Chinese (zh-TW, matching zh-HK/zh-MO/zh-Hant) + English (en).
+// Unsupported primary browser languages (including zh-CN / zh-Hans) fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "HK 713 ADW & Final Pay",
+    "regionBadge": "HK Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & 713 Rules",
+    "close": "Close",
+    "heroLabel": "Estimated Final Settlement",
+    "adwInline": "713 ADW: HK${adw}/d · AMW: HK${amw}/mo",
+    "statusPillStandard": "EO Cap. 57 · 713 Formula",
+    "statusPillUplift": "+HK${diff} vs. base-only",
+    "statusPillShortService": "<90d: check AL rule",
+    "heroAdwLabel": "713 Daily Wage (ADW)",
+    "heroPilnLabel": "Payment in Lieu of Notice",
+    "heroAlLabel": "Untaken Annual Leave",
+    "heroSpLabel": "Severance / LSP",
+    "trapUplift": "713 protection adds HK${diff} compared to using base monthly salary alone (includes variable pay & disregarded leave).",
+    "trapBaseMatch": "Matches base salary (no variable pay or disregarded days entered).",
+    "trapShortAl": "Under 90 days in leave year: pro-rata annual leave is normally only payable after 3 months of continuous service (EO s.41AA).",
+    "trapCustom": "Short-period mode (<12m): 713 ADW averages your actual wages over {days} effective working calendar days.",
+    "periodLabel": "12-Month Lookback Period",
+    "period365": "365d (12m)",
+    "period366": "366d (Leap)",
+    "periodCustom": "Custom (<12m)",
+    "baseMonthlyLabel": "Monthly Base Salary (HK$)",
+    "variablePayLabel": "12m Commission / Allowance / OT (HK$)",
+    "grossEquiv": "12m Gross Wages = HK${total}",
+    "customDaysLabel": "Employment Days in Period",
+    "customTotalWagesLabel": "Total Wages Earned (HK$)",
+    "disregardedDaysLabel": "Disregarded Days (Unpaid / <100% Sick)",
+    "disregardedPayLabel": "Disregarded Wages Paid (HK$)",
+    "noticeModeLabel": "Notice Pay Direction",
+    "noticeReceive": "Receive PILN (+)",
+    "noticeNone": "Notice Served (0)",
+    "noticePay": "Pay PILN (−)",
+    "noticeLenLabel": "Notice Period",
+    "unitMonths": "Months",
+    "unitDays": "Days",
+    "alDaysLabel": "Untaken Annual Leave (Days)",
+    "spScopeLabel": "Severance / Long Service Payment (EO s.31G)",
+    "spOff": "713 Notice + Leave Only",
+    "spOn": "+ Include Severance / LSP",
+    "serviceYearsLabel": "Years of Service (min 2y for SP)",
+    "preYearsLabel": "Service Before 1 May 2025 (yrs)",
+    "spIneligible": "Requires at least 24 months (2 years) of continuous service for statutory Severance Payment.",
+    "spSplitNote": "Cap: HK$22,500/mo × 2/3 (max HK$390,000). Cash (post-1 May 2025): HK${post} · Offsettable (pre-1 May 2025): HK${pre}.",
+    "auditTitle": "713 Calculation Audit",
+    "bdNetWages": "Adjusted Wages",
+    "bdNetDays": "Adjusted Days",
+    "bdAdw": "713 ADW",
+    "bdAmw": "713 AMW",
+    "statutoryBar": "Payment due within 7 days of termination (EO s.25) · Statutory AL scale: 7–14 days/yr.",
+    "copySummary": "Copy 713 Breakdown",
+    "reset": "Reset",
+    "copied": "713 breakdown copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy the figures on screen.",
+    "resetDone": "Inputs reset to defaults.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (HK Employment Ordinance Cap. 57, 2025–2026 constants). Not formal legal, tax, or financial advice.",
+    "rulesHeading": "HK Employment Ordinance (Cap. 57) — 713 Formula",
+    "rulesBody": "ADW = (12m Total Wages − Disregarded Wages) ÷ (Period Days − Disregarded Days). Disregarded periods include rest days, statutory holidays, annual leave, sickness days, maternity/paternity leave, work-injury sick leave, and agreed unpaid/no-work days where full wages were not paid. Monthly-rated PILN uses 12m Average Monthly Wage (AMW); daily/weekly-rated PILN and untaken annual leave use 713 ADW.",
+    "constantsHeading": "2025–2026 Official Constants & Sources",
+    "constantsBody": "Source: Hong Kong Labour Department — Employment Ordinance (Cap. 57), Employment (Amendment) Ordinance 2007 (713), and MPF Offsetting Abolition (effective 1 May 2025). Statutory AL increases from 7 days (Years 1–2) to 14 days (Year 9+). Severance/LSP formula: min(Monthly Wage, HK$22,500) × 2/3 × Years, capped at HK$390,000; post-1 May 2025 service cannot be offset by employer mandatory MPF contributions.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Strictly applicable to Hong Kong (HK) Employment Ordinance (Cap. 57) continuous contracts. All calculations run locally in your browser with zero uploads. Figures are estimates for reference only and do not constitute formal legal, tax, or financial advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "HK 713 ADW & Final Pay (EO Cap. 57)\nAdjusted Wages: HK${netWages} / {netDays} days\n713 ADW: HK${adw}/day · 713 AMW: HK${amw}/mo\nPayment in Lieu of Notice: {piln}\nUntaken Annual Leave ({alDays}d): HK${alPay}{spLine}\nEstimated Final Settlement: HK${total}"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "香港 713 平均日薪與離職結算",
+    "regionBadge": "香港適用",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "說明與 713 法例",
+    "close": "關閉",
+    "heroLabel": "離職應結總額估算",
+    "adwInline": "713 日薪：HK${adw} · 月均：HK${amw}",
+    "statusPillStandard": "《僱傭條例》第 57 章 · 713",
+    "statusPillUplift": "較底薪計多 HK${diff}",
+    "statusPillShortService": "未滿 90 日請核實年假資格",
+    "heroAdwLabel": "713 平均日薪 (ADW)",
+    "heroPilnLabel": "代通知金",
+    "heroAlLabel": "未放年假薪酬",
+    "heroSpLabel": "遣散費／長服金",
+    "trapUplift": "713 條例保障：計入佣金津貼並剔除不計算期後，應結金額比僅用月薪底薪多 HK${diff}。",
+    "trapBaseMatch": "與底薪計算相同（目前未填入浮動薪酬或剔除日數）。",
+    "trapShortAl": "受僱未滿 90 日：按比例年假薪酬一般須於該假期年受僱滿 3 個月方合資格（第 41AA 條）。",
+    "trapCustom": "未滿 12 個月模式：713 平均日薪以實際受僱 {days} 個有效曆日計算。",
+    "periodLabel": "過去 12 個月計算期",
+    "period365": "365 日（12 個月）",
+    "period366": "366 日（閏年）",
+    "periodCustom": "自訂（未滿 1 年）",
+    "baseMonthlyLabel": "每月基本底薪 (HK$)",
+    "variablePayLabel": "12 個月佣金／津貼／超時補水 (HK$)",
+    "grossEquiv": "12 個月總薪酬 ＝ HK${total}",
+    "customDaysLabel": "受僱期總曆日數",
+    "customTotalWagesLabel": "受僱期總實領薪酬 (HK$)",
+    "disregardedDaysLabel": "剔除日數（無薪／非全薪病假等）",
+    "disregardedPayLabel": "剔除期內已付薪酬 (HK$)",
+    "noticeModeLabel": "通知期結算方向",
+    "noticeReceive": "僱主付代通知金 (+)",
+    "noticeNone": "做足通知期 (0)",
+    "noticePay": "僱員賠代通知金 (−)",
+    "noticeLenLabel": "通知期長度",
+    "unitMonths": "個月",
+    "unitDays": "日",
+    "alDaysLabel": "未放有薪年假日數",
+    "spScopeLabel": "遣散費／長期服務金（第 31G 條）",
+    "spOff": "只計 713 代通知金＋年假",
+    "spOn": "＋計入遣散費／長服金",
+    "serviceYearsLabel": "服務年資（遣散費須滿 2 年）",
+    "preYearsLabel": "2025年5月1日前年資（年）",
+    "spIneligible": "法定遣散費須連續受僱不少於 24 個月（2 年）方合資格。",
+    "spSplitNote": "上限：月薪 HK$22,500 × 2/3（總上限 HK$390,000）。2025年5月1日後現金部分（不可強積金對沖）：HK${post} · 轉制前可對沖部分：HK${pre}。",
+    "auditTitle": "713 公式核對明細",
+    "bdNetWages": "調整後總工資",
+    "bdNetDays": "調整後總日數",
+    "bdAdw": "713 平均日薪",
+    "bdAmw": "713 平均月薪",
+    "statutoryBar": "終止僱傭款項須於離職後 7 日內支付（第 25 條）· 法定年假為每年 7–14 日。",
+    "copySummary": "複製 713 結算明細",
+    "reset": "重設",
+    "copied": "已複製 713 結算明細。",
+    "copyFallback": "複製失敗，請手動選取畫面數字複製。",
+    "resetDone": "已重設為預設試算值。",
+    "undo": "復原",
+    "disclaimerShort": "僅供本機試算參考，非正式法律／稅務／財務意見（依香港《僱傭條例》第 57 章 2025–2026 年度法定常數）。",
+    "rulesHeading": "香港《僱傭條例》（第 57 章）713 公式說明",
+    "rulesBody": "平均日薪 (ADW) ＝（12 個月總工資 − 不計算期內工資）÷（計算期總日數 − 不計算日數）。「不計算在內」的期間包括休息日、法定假日、年假、病假、產假／侍產假、工傷病假及獲僱主同意的無薪假等未獲全薪期間。以「月」計的代通知金須採用 12 個月平均月薪 (AMW)；以「日」計的代通知金及未放年假薪酬則採用 713 平均日薪 (ADW)。",
+    "constantsHeading": "2025–2026 年度官方常數與來源",
+    "constantsBody": "依據香港勞工處《僱傭條例》（第 57 章）、《2007年僱傭（修訂）條例》（713 條例）及 2025 年 5 月 1 日生效之取消強積金對沖安排。法定年假由第 1–2 年 7 日遞增至第 9 年及以上 14 日。遣散費／長服金計算上限為月薪 HK$22,500 × 2/3 × 年資，總上限 HK$390,000；2025 年 5 月 1 日起的服務年資不可再用僱主強積金強制性供款累算權益對沖。",
+    "regionHeading": "適用地區與免責聲明",
+    "regionNotice": "本工具僅適用於香港特別行政區（HK）《僱傭條例》第 57 章連續性合約計算。所有計算完全於本機瀏覽器執行，絕不上傳任何資料；結果僅供本機試算參考，並非正式法律、稅務或財務意見。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "share": "分享",
+    "shareCopied": "已複製連結。",
+    "shareFailed": "無法分享或複製連結。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "summaryTemplate": "香港 713 平均日薪與離職結算（《僱傭條例》第 57 章）\n調整後工資：HK${netWages} / {netDays} 日\n713 平均日薪：HK${adw}/日 · 平均月薪：HK${amw}/月\n代通知金：{piln}\n未放年假薪酬（{alDays} 日）：HK${alPay}{spLine}\n離職應結總額估算：HK${total}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'en') return 'en';
+  if (base === 'zh') {
+    if (parts.includes('hans') || parts.includes('cn') || parts.includes('sg')) return;
+    if (parts.includes('hant') || parts.some(p => ['tw', 'hk', 'mo'].includes(p))) return 'zh-TW';
+  }
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Hong Kong Employment Ordinance (Cap. 57) — 713 ADW, Payment in Lieu of Notice,
+// Untaken Annual Leave Payout, and Optional Statutory Severance / Long Service Payment.
+// Reference constants: 2025–2026 HK Labour Department guidelines & MPF Offsetting Abolition (1 May 2025).
+
+const STATUTORY_SP_MONTHLY_CAP = 22500;
+const STATUTORY_SP_TOTAL_CAP = 390000;
+const STATUTORY_SP_RATE = 2 / 3;
+const PRO_RATA_AL_MIN_DAYS = 90; // ~3 months continuous service in leave year
+
+function clamp(n, min, max, fallback) {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function round2(n) {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+function normalizeConfig(raw = {}) {
+  const periodMode = ['365', '366', 'custom'].includes(raw.periodMode) ? raw.periodMode : '365';
+  const periodDays = periodMode === '365' ? 365
+    : periodMode === '366' ? 366
+      : Math.round(clamp(raw.periodDays, 1, 366, 180));
+
+  const baseMonthly = Math.round(clamp(raw.baseMonthly, 0, 2000000, 22000));
+  const variablePay = Math.round(clamp(raw.variablePay, 0, 20000000, 36000));
+  const customTotalWages = Math.round(clamp(raw.customTotalWages, 0, 20000000, 150000));
+
+  const maxDisregardedDays = Math.max(0, periodDays - 1);
+  const disregardedDays = Math.round(clamp(raw.disregardedDays, 0, maxDisregardedDays, 0));
+
+  const grossTotalRaw = periodMode === 'custom'
+    ? customTotalWages
+    : baseMonthly * 12 + variablePay;
+
+  const disregardedPay = Math.round(clamp(raw.disregardedPay, 0, grossTotalRaw, 0));
+
+  const noticeMode = ['receive', 'none', 'pay'].includes(raw.noticeMode) ? raw.noticeMode : 'receive';
+  const noticeUnit = ['months', 'days'].includes(raw.noticeUnit) ? raw.noticeUnit : 'months';
+  const noticeLength = noticeUnit === 'months'
+    ? Math.round(clamp(raw.noticeLength, 0, 12, 1) * 10) / 10
+    : Math.round(clamp(raw.noticeLength, 0, 365, 7));
+
+  const alDays = Math.round(clamp(raw.alDays, 0, 120, 5) * 10) / 10;
+
+  const includeSeverance = Boolean(raw.includeSeverance);
+  const serviceYears = Math.round(clamp(raw.serviceYears, 0, 60, 3) * 10) / 10;
+  const preTransitionYears = Math.round(clamp(raw.preTransitionYears, 0, serviceYears, 0) * 10) / 10;
+
+  return {
+    schemaVersion: 1,
+    periodMode,
+    periodDays,
+    baseMonthly,
+    variablePay,
+    customTotalWages,
+    disregardedDays,
+    disregardedPay,
+    noticeMode,
+    noticeUnit,
+    noticeLength,
+    alDays,
+    includeSeverance,
+    serviceYears,
+    preTransitionYears
+  };
+}
+
+function calculateFinalPay(raw = {}) {
+  const cfg = normalizeConfig(raw);
+  const grossWages = cfg.periodMode === 'custom'
+    ? cfg.customTotalWages
+    : cfg.baseMonthly * 12 + cfg.variablePay;
+
+  const netWages = Math.max(0, grossWages - cfg.disregardedPay);
+  const netDays = Math.max(1, cfg.periodDays - cfg.disregardedDays);
+
+  // 713 Average Daily Wage (ADW)
+  const adw = netWages / netDays;
+
+  // 713 Average Monthly Wage (AMW):
+  // For a 12-month period with 0 disregarded days, AMW = netWages / 12 exactly.
+  // When disregarded days exist or period < 12m, AMW = netWages / (netDays / (stdDaysPerMonth))
+  // where stdDaysPerMonth = (periodMode === '366' ? 366 : 365) / 12.
+  const refYearDays = cfg.periodMode === '366' ? 366 : 365;
+  const effectiveMonths = netDays / (refYearDays / 12);
+  const amw = netWages / effectiveMonths;
+
+  // Payment in Lieu of Notice (PILN)
+  const pilnMagnitude = cfg.noticeMode === 'none'
+    ? 0
+    : cfg.noticeUnit === 'months'
+      ? amw * cfg.noticeLength
+      : adw * cfg.noticeLength;
+  const pilnSign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
+  const pilnSigned = pilnSign * pilnMagnitude;
+
+  // Untaken Annual Leave Payout
+  const alPayout = adw * cfg.alDays;
+  const proRataAlWarning = cfg.periodMode === 'custom' && cfg.periodDays < PRO_RATA_AL_MIN_DAYS;
+
+  // Base-only baseline comparison (to illustrate 713 protection vs naive base-salary-only payout)
+  let baseOnlyAl = 0;
+  let baseOnlyPilnSigned = 0;
+  if (cfg.periodMode !== 'custom') {
+    const baseDaily = (cfg.baseMonthly * 12) / cfg.periodDays;
+    baseOnlyAl = baseDaily * cfg.alDays;
+    const basePilnMag = cfg.noticeMode === 'none'
+      ? 0
+      : cfg.noticeUnit === 'months'
+        ? cfg.baseMonthly * cfg.noticeLength
+        : baseDaily * cfg.noticeLength;
+    baseOnlyPilnSigned = pilnSign * basePilnMag;
+  }
+  const sevenThirteenUplift = cfg.periodMode === 'custom'
+    ? 0
+    : (pilnSigned + alPayout) - (baseOnlyPilnSigned + baseOnlyAl);
+
+  // Optional Statutory Severance / Long Service Payment (EO s.31G & 1 May 2025 MPF Offsetting Abolition)
+  let spEligible = false;
+  let spMonthlyUsed = 0;
+  let spTotal = 0;
+  let spPreTransition = 0;
+  let spPostTransition = 0;
+  if (cfg.includeSeverance) {
+    spEligible = cfg.serviceYears >= 2;
+    if (spEligible) {
+      spMonthlyUsed = Math.min(amw, STATUTORY_SP_MONTHLY_CAP);
+      const uncapped = spMonthlyUsed * STATUTORY_SP_RATE * cfg.serviceYears;
+      spTotal = Math.min(STATUTORY_SP_TOTAL_CAP, uncapped);
+      const preRatio = cfg.serviceYears > 0 ? Math.min(1, cfg.preTransitionYears / cfg.serviceYears) : 0;
+      spPreTransition = spTotal * preRatio;
+      spPostTransition = spTotal - spPreTransition;
+    }
+  }
+
+  const totalPayout = pilnSigned + alPayout + spTotal;
+
+  return {
+    config: cfg,
+    grossWages: round2(grossWages),
+    netWages: round2(netWages),
+    netDays,
+    adw: round2(adw),
+    amw: round2(amw),
+    pilnMagnitude: round2(pilnMagnitude),
+    pilnSigned: round2(pilnSigned),
+    alPayout: round2(alPayout),
+    proRataAlWarning,
+    sevenThirteenUplift: round2(sevenThirteenUplift),
+    spEligible,
+    spMonthlyUsed: round2(spMonthlyUsed),
+    spTotal: round2(spTotal),
+    spPreTransition: round2(spPreTransition),
+    spPostTransition: round2(spPostTransition),
+    totalPayout: round2(totalPayout)
+  };
+}
+
+// Statutory Annual Leave entitlement table (Employment Ordinance s.41AA)
+function statutoryAnnualLeaveDays(completedYears) {
+  const y = Math.floor(clamp(completedYears, 0, 100, 0));
+  if (y < 1) return 0;
+  if (y <= 2) return 7;
+  return Math.min(14, 7 + (y - 2));
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    STATUTORY_SP_MONTHLY_CAP,
+    STATUTORY_SP_TOTAL_CAP,
+    STATUTORY_SP_RATE,
+    PRO_RATA_AL_MIN_DAYS,
+    normalizeConfig,
+    calculateFinalPay,
+    statutoryAnnualLeaveDays
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'hk-severance-pay.language';
+const stateKey = 'hk-severance-pay.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  periodMode: '365',
+  periodDays: 180,
+  baseMonthly: 22000,
+  variablePay: 36000,
+  customTotalWages: 150000,
+  disregardedDays: 0,
+  disregardedPay: 0,
+  noticeMode: 'receive',
+  noticeUnit: 'months',
+  noticeLength: 1,
+  alDays: 5,
+  includeSeverance: false,
+  serviceYears: 3,
+  preTransitionYears: 1
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:hk-severance-pay:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:hk-severance-pay:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private browsing restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:hk-severance-pay:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function fmtMoney(n, decimals = 2) {
+  return Math.abs(n).toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function fmtHKD(n, decimals = 2) {
+  const prefix = n < -0.005 ? '−HK$' : 'HK$';
+  return prefix + fmtMoney(n, decimals);
+}
+
+function fmtSignedHKD(n, decimals = 2) {
+  if (Math.abs(n) < 0.005) return 'HK$0.00';
+  return (n > 0 ? '+HK$' : '−HK$') + fmtMoney(n, decimals);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'hk-severance-pay', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:hk-severance-pay:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:hk-severance-pay:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = calculateFinalPay(state);
+  state = res.config;
+
+  // Hero output
+  el('totalPayoutValue').textContent = fmtHKD(res.totalPayout, 2);
+  el('adwInline').textContent = t.adwInline
+    .replace('{adw}', fmtMoney(res.adw, 2))
+    .replace('{amw}', fmtMoney(res.amw, 2));
+
+  el('heroAdw').textContent = fmtHKD(res.adw, 2);
+  el('heroPiln').textContent = state.noticeMode === 'none'
+    ? 'HK$0.00'
+    : fmtSignedHKD(res.pilnSigned, 2);
+  el('heroAl').textContent = fmtHKD(res.alPayout, 2);
+
+  const spCell = el('heroSpCell');
+  spCell.hidden = !state.includeSeverance;
+  if (state.includeSeverance) {
+    el('heroSp').textContent = fmtHKD(res.spTotal, 2);
+  }
+
+  // Status pill & insight banner
+  const pill = el('statusPill');
+  const banner = el('trapBanner');
+  if (res.proRataAlWarning) {
+    pill.dataset.status = 'warn';
+    pill.textContent = t.statusPillShortService;
+    banner.dataset.tone = 'warn';
+    banner.textContent = t.trapShortAl;
+  } else if (res.totalPayout < -0.005) {
+    pill.dataset.status = 'negative';
+    pill.textContent = t.statusPillStandard;
+    banner.dataset.tone = state.periodMode === 'custom' ? 'neutral' : 'uplift';
+    banner.textContent = state.periodMode === 'custom'
+      ? t.trapCustom.replace('{days}', String(res.netDays))
+      : res.sevenThirteenUplift > 0.01
+        ? t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2))
+        : t.trapBaseMatch;
+  } else if (res.sevenThirteenUplift > 0.01) {
+    pill.dataset.status = 'uplift';
+    pill.textContent = t.statusPillUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 0));
+    banner.dataset.tone = 'uplift';
+    banner.textContent = t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2));
+  } else {
+    pill.dataset.status = 'uplift';
+    pill.textContent = t.statusPillStandard;
+    banner.dataset.tone = 'neutral';
+    banner.textContent = state.periodMode === 'custom'
+      ? t.trapCustom.replace('{days}', String(res.netDays))
+      : t.trapBaseMatch;
+  }
+
+  // Period mode panels
+  const isCustom = state.periodMode === 'custom';
+  el('standardWageGrid').hidden = isCustom;
+  el('customWageGrid').hidden = !isCustom;
+  el('grossEquiv').textContent = t.grossEquiv.replace('{total}', fmtMoney(res.grossWages, 0));
+
+  // Severance panel
+  const spGrid = el('spGrid');
+  spGrid.hidden = !state.includeSeverance;
+  if (state.includeSeverance) {
+    el('spNote').textContent = res.spEligible
+      ? t.spSplitNote
+        .replace('{post}', fmtMoney(res.spPostTransition, 0))
+        .replace('{pre}', fmtMoney(res.spPreTransition, 0))
+      : t.spIneligible;
+  }
+
+  // Segmented active states
+  for (const btn of document.querySelectorAll('[data-period]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.periodMode));
+  }
+  for (const btn of document.querySelectorAll('[data-notice-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.noticeMode === state.noticeMode));
+  }
+  for (const btn of document.querySelectorAll('[data-notice-unit]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.noticeUnit === state.noticeUnit));
+  }
+  for (const btn of document.querySelectorAll('[data-sp-mode]')) {
+    const on = btn.dataset.spMode === 'on';
+    btn.setAttribute('aria-pressed', String(on === state.includeSeverance));
+  }
+
+  // Sync numeric inputs cleanly
+  const syncNum = (id, val) => {
+    const node = el(id);
+    if (node && document.activeElement !== node) node.value = String(val);
+  };
+  syncNum('baseMonthly', state.baseMonthly);
+  syncNum('variablePay', state.variablePay);
+  syncNum('customDays', state.periodDays);
+  syncNum('customTotalWages', state.customTotalWages);
+  syncNum('disregardedDays', state.disregardedDays);
+  syncNum('disregardedPay', state.disregardedPay);
+  syncNum('noticeLength', state.noticeLength);
+  syncNum('alDays', state.alDays);
+  syncNum('serviceYears', state.serviceYears);
+  syncNum('preTransitionYears', state.preTransitionYears);
+
+  el('noticeLength').step = state.noticeUnit === 'months' ? '0.5' : '1';
+  el('noticeLength').disabled = state.noticeMode === 'none';
+  el('noticeDown').disabled = state.noticeMode === 'none';
+  el('noticeUp').disabled = state.noticeMode === 'none';
+
+  // Audit breakdown
+  el('bdNetWages').textContent = fmtHKD(res.netWages, 0);
+  el('bdNetDays').textContent = res.netDays + ' d';
+  el('bdAdw').textContent = fmtHKD(res.adw, 2);
+  el('bdAmw').textContent = fmtHKD(res.amw, 2);
+}
+
+function patchState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-period]')) {
+  btn.onclick = () => patchState({ periodMode: btn.dataset.period });
+}
+
+for (const btn of document.querySelectorAll('[data-notice-mode]')) {
+  btn.onclick = () => patchState({ noticeMode: btn.dataset.noticeMode });
+}
+
+for (const btn of document.querySelectorAll('[data-notice-unit]')) {
+  btn.onclick = () => {
+    const unit = btn.dataset.noticeUnit;
+    const len = unit === state.noticeUnit ? state.noticeLength : (unit === 'months' ? 1 : 7);
+    patchState({ noticeUnit: unit, noticeLength: len });
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-sp-mode]')) {
+  btn.onclick = () => patchState({ includeSeverance: btn.dataset.spMode === 'on' });
+}
+
+function bindStepper(inputId, downId, upId, key, delta, min = 0) {
+  const input = el(inputId);
+  el(downId).onclick = () => patchState({ [key]: Math.max(min, state[key] - delta) });
+  el(upId).onclick = () => patchState({ [key]: state[key] + delta });
+  input.oninput = () => {
+    const v = Number(input.value);
+    if (Number.isFinite(v) && v >= min) patchState({ [key]: v });
+  };
+  input.onblur = () => { input.value = String(state[key]); };
+}
+
+bindStepper('baseMonthly', 'baseDown', 'baseUp', 'baseMonthly', 1000, 0);
+bindStepper('variablePay', 'varDown', 'varUp', 'variablePay', 2000, 0);
+bindStepper('customDays', 'customDaysDown', 'customDaysUp', 'periodDays', 15, 1);
+bindStepper('customTotalWages', 'customWagesDown', 'customWagesUp', 'customTotalWages', 2000, 0);
+bindStepper('disregardedDays', 'disDaysDown', 'disDaysUp', 'disregardedDays', 1, 0);
+bindStepper('disregardedPay', 'disPayDown', 'disPayUp', 'disregardedPay', 500, 0);
+bindStepper('alDays', 'alDown', 'alUp', 'alDays', 0.5, 0);
+bindStepper('serviceYears', 'yearsDown', 'yearsUp', 'serviceYears', 0.5, 0);
+bindStepper('preTransitionYears', 'preYearsDown', 'preYearsUp', 'preTransitionYears', 0.5, 0);
+
+// Notice length stepper uses dynamic step (0.5m vs 1d)
+el('noticeDown').onclick = () => {
+  const step = state.noticeUnit === 'months' ? 0.5 : 1;
+  patchState({ noticeLength: Math.max(0, state.noticeLength - step) });
+};
+el('noticeUp').onclick = () => {
+  const step = state.noticeUnit === 'months' ? 0.5 : 1;
+  patchState({ noticeLength: state.noticeLength + step });
+};
+el('noticeLength').oninput = () => {
+  const v = Number(el('noticeLength').value);
+  if (Number.isFinite(v) && v >= 0) patchState({ noticeLength: v });
+};
+el('noticeLength').onblur = () => { el('noticeLength').value = String(state.noticeLength); };
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = calculateFinalPay(state);
+  const pilnStr = state.noticeMode === 'none' ? 'HK$0.00' : fmtSignedHKD(res.pilnSigned, 2);
+  const spLine = state.includeSeverance
+    ? `\n${t.heroSpLabel}: HK$${fmtMoney(res.spTotal, 2)}`
+    : '';
+  const text = t.summaryTemplate
+    .replace('{netWages}', fmtMoney(res.netWages, 0))
+    .replace('{netDays}', String(res.netDays))
+    .replace('{adw}', fmtMoney(res.adw, 2))
+    .replace('{amw}', fmtMoney(res.amw, 2))
+    .replace('{piln}', pilnStr)
+    .replace('{alDays}', String(state.alDays))
+    .replace('{alPay}', fmtMoney(res.alPayout, 2))
+    .replace('{spLine}', spLine)
+    .replace('{total}', fmtMoney(res.totalPayout, 2));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'hk-severance-pay-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
