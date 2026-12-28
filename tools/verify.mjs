@@ -180,6 +180,36 @@ test('full exclusions preserve inputs, expose no money and recover with valid wa
   assert.equal(calc.calculateFinalPay({ periodMode: 'custom', periodDays: 8, customTotalWages: 1, alDays: 1 }).alPayout, 0.13);
 });
 
+test('decimal commas and points have identical tenths without grouping', () => {
+  for (const key of ['alDays', 'noticeLength', 'serviceYears', 'preTransitionYears']) {
+    const run = value => calc.calculateFinalPay({ includeSeverance: true, preMonthly: 20000, [key]: value });
+    assert.deepEqual(run('1,5'), run('1.5'));
+    assert.equal(run('1,5').config[key], 1.5);
+    for (const bad of ['1,', '1,50', '1,500', '1,2.3', '1e1', ' 1', '1 5', '1.0000000000000001']) {
+      assert.equal(run(bad).error, key);
+      assert.equal(run(bad).config[key], bad);
+      assert.equal(run(bad).totalPayout, undefined);
+    }
+  }
+  assert.equal(calc.calculateFinalPay({alDays:'1,5'}).totalPayout, 26232.88);
+  assert.equal(calc.calculateFinalPay({alDays:'15'}).totalPayout, 37328.77);
+});
+
+test('integer fields reject fractional strings and preserve drafts through reload', () => {
+  for (const [key,extra] of [['disregardedDays',{}], ['noticeLength',{noticeUnit:'days'}],
+      ['baseMonthly',{}], ['variablePay',{}], ['periodDays',{periodMode:'custom'}],
+      ['customTotalWages',{periodMode:'custom'}], ['disregardedPay',{disregardedDays:10}],
+      ['preMonthly',{includeSeverance:true,preTransitionYears:1}]]) {
+    for (const bad of ['1,5','1.5','1,000','1e1','1.0','1,0']) {
+      const r = calc.calculateFinalPay({...extra,[key]:bad});
+      assert.equal(r.error,key);
+      assert.equal(r.config[key],bad);
+      assert.equal(r.totalPayout,undefined);
+      assert.deepEqual(calc.calculateFinalPay(JSON.parse(JSON.stringify(r.config))),r);
+    }
+  }
+});
+
 test('transition wage and cap before and after 1 May 2025', () => {
   const cfg = { includeSeverance: true, serviceYears: 30, preTransitionYears: 20 };
   assert.equal(calc.calculateFinalPay(cfg).error, 'preMonthly');

@@ -259,11 +259,11 @@ function render() {
   syncNum('preTransitionYears', state.preTransitionYears);
   syncNum('preMonthly', state.preMonthly);
 
-  el('noticeLength').step = state.noticeUnit === 'months' ? '0.1' : '1';
-  el('noticeLength').max = state.noticeUnit === 'months' ? '12' : '365';
-  el('disregardedDays').max = String(Math.max(0, state.periodDays - 1));
-  el('preTransitionYears').max = String(state.serviceYears);
-  el('disregardedPay').max = String(state.disregardedDays ? (custom
+  el('noticeLength').dataset.step = state.noticeUnit === 'months' ? '0.1' : '1';
+  el('noticeLength').dataset.max = state.noticeUnit === 'months' ? '12' : '365';
+  el('disregardedDays').dataset.max = String(Math.max(0, state.periodDays - 1));
+  el('preTransitionYears').dataset.max = String(state.serviceYears);
+  el('disregardedPay').dataset.max = String(state.disregardedDays ? (custom
     ? state.customTotalWages : state.baseMonthly * 12 + Number(state.variablePay)) : 0);
   const noticeStep = state.noticeUnit === 'months' ? '0.5' : '1';
   for (const [id, prefix] of [['noticeDown', '−'], ['noticeUp', '+']]) {
@@ -285,8 +285,10 @@ function render() {
   }
   const error = el('fieldError') || document.createElement('small');
   if (bad) {
-    const message = (t[res.error] || t.invalid).replace('{max}', bad.max)
-      .replace('{min}', bad.min).replace('{step}', bad.step);
+    const message = typeof state[res.error] === 'string' && state[res.error]
+      ? (bad.dataset.step === '0.1' ? t.decimalFormat : t.wholeFormat)
+      : (t[res.error] || t.invalid).replace('{max}', bad.dataset.max)
+      .replace('{min}', bad.dataset.min).replace('{step}', bad.dataset.step);
     error.id = 'fieldError';
     error.className = 'field-error';
     error.setAttribute('role', 'alert');
@@ -363,8 +365,8 @@ for (const btn of document.querySelectorAll('[data-sp-mode]')) {
 
 function bindStepper(inputId, downId, upId, key, delta, min = 0) {
   const input = el(inputId);
-  el(downId).onclick = () => patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
-  el(upId).onclick = () => patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
+  el(downId).onclick = () => Number.isFinite(state[key]) && patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
+  el(upId).onclick = () => Number.isFinite(state[key]) && patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
   input.oninput = () => patchState({ [key]: input.value });
 }
 
@@ -380,10 +382,12 @@ bindStepper('preTransitionYears', 'preYearsDown', 'preYearsUp', 'preTransitionYe
 
 // Notice length stepper uses dynamic step (0.5m vs 1d)
 el('noticeDown').onclick = () => {
+  if (!Number.isFinite(state.noticeLength)) return;
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
   patchState({ noticeLength: Math.max(0, Math.round((state.noticeLength - step) * 10) / 10) });
 };
 el('noticeUp').onclick = () => {
+  if (!Number.isFinite(state.noticeLength)) return;
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
   patchState({ noticeLength: Math.round((Number(state.noticeLength) + step) * 10) / 10 });
 };

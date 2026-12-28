@@ -104,7 +104,7 @@ main {
   margin-inline-start: auto;
 }
 
-button, select, input[type="number"], #offline {
+button, select, input[inputmode], #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -283,7 +283,7 @@ button:active { filter: brightness(0.92) }
   padding: 8px 8px;
 }
 
-.stepper input[type="number"] {
+.stepper input[inputmode] {
   width: 100%;
   min-width: 0;
   text-align: center;

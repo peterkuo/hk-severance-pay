@@ -91,7 +91,7 @@
           <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
           <div class="stepper">
             <button id="baseDown" type="button" aria-label="-1000">−1k</button>
-            <input size="1" id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="1" value="22000">
+            <input size="1" id="baseMonthly" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="2000000" data-step="1" value="22000">
             <button id="baseUp" type="button" aria-label="+1000">+1k</button>
           </div>
           <small id="grossEquiv" class="muted num"></small>
@@ -101,7 +101,7 @@
           <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
           <div class="stepper">
             <button id="varDown" type="button" aria-label="-2000">−2k</button>
-            <input size="1" id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="36000">
+            <input size="1" id="variablePay" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="36000">
             <button id="varUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -112,7 +112,7 @@
           <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
           <div class="stepper">
             <button id="customDaysDown" type="button" aria-label="-15">−15</button>
-            <input size="1" id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <input size="1" id="customDays" type="text" inputmode="numeric" autocomplete="off" data-min="1" data-max="366" data-step="1" value="180">
             <button id="customDaysUp" type="button" aria-label="+15">+15</button>
           </div>
         </div>
@@ -121,7 +121,7 @@
           <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
           <div class="stepper">
             <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
-            <input size="1" id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="150000">
+            <input size="1" id="customTotalWages" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="150000">
             <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -132,7 +132,7 @@
           <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
           <div class="stepper">
             <button id="disDaysDown" type="button" aria-label="-1">−1</button>
-            <input size="1" id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <input size="1" id="disregardedDays" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="365" data-step="1" value="0">
             <button id="disDaysUp" type="button" aria-label="+1">+1</button>
           </div>
           <small id="effective" class="muted"></small>
@@ -142,7 +142,7 @@
           <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
           <div class="stepper">
             <button id="disPayDown" type="button" aria-label="-500">−500</button>
-            <input size="1" id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="0">
+            <input size="1" id="disregardedPay" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="0">
             <button id="disPayUp" type="button" aria-label="+500">+500</button>
           </div>
         </div>
@@ -163,7 +163,7 @@
           <div class="notice-row">
             <div class="stepper">
               <button id="noticeDown" type="button" aria-label="-1">−1</button>
-              <input size="1" id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <input size="1" id="noticeLength" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="365" data-step="1" value="1">
               <button id="noticeUp" type="button" aria-label="+1">+1</button>
             </div>
             <div class="unit-toggle" role="group">
@@ -177,7 +177,7 @@
           <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
           <div class="stepper">
             <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
-            <input size="1" id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.1" value="5">
+            <input size="1" id="alDays" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="120" data-step="0.1" value="5">
             <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
           </div>
           <small id="leaveValue" class="muted"></small>
@@ -198,7 +198,7 @@
             <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
             <div class="stepper">
               <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input size="1" id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="3">
+              <input size="1" id="serviceYears" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="60" data-step="0.1" value="3">
               <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
@@ -207,14 +207,14 @@
             <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
             <div class="stepper">
               <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input size="1" id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="1">
+              <input size="1" id="preTransitionYears" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="60" data-step="0.1" value="1">
               <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
         </div>
         <div id="preField" class="field" hidden>
           <label class="label" for="preMonthly" data-text="preWage"></label>
-          <input size="1" id="preMonthly" type="number" inputmode="numeric" min="1" max="2000000" step="1">
+          <input size="1" id="preMonthly" type="text" inputmode="numeric" autocomplete="off" data-min="1" data-max="2000000" data-step="1">
         </div>
         <p id="spNote" class="muted"></p>
       </div>

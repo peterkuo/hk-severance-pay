@@ -25,6 +25,15 @@ function cents(numerator, denominator) {
   return Math.floor((numerator * 100 + denominator / 2) / denominator);
 }
 
+// Read the complete text before conversion. A number input may silently turn 1,5 into 15.
+function parseAmount(value, tenths) {
+  if (typeof value !== 'string') return Number.isFinite(value) ? value : '';
+  const syntax = tenths ? /^[0-9]+(?:[.,][0-9])?$/ : /^[0-9]+$/;
+  if (!syntax.test(value)) return value;
+  const n = Number(value.replace(',', '.'));
+  return n <= Number.MAX_SAFE_INTEGER ? n : value;
+}
+
 function normalizeConfig(raw = {}) {
   const cfg = {
     schemaVersion: 1, periodMode: '365', periodDays: 180, customPeriodDays: 180,
@@ -36,9 +45,9 @@ function normalizeConfig(raw = {}) {
   for (const key of Object.keys(cfg)) {
     if (typeof cfg[key] !== 'number' && key !== 'preMonthly') continue;
     if (key === 'schemaVersion' || raw[key] === undefined) continue;
-    const value = raw[key];
-    cfg[key] = (typeof value === 'number' || typeof value === 'string' && value.trim()) &&
-      Number.isFinite(Number(value)) ? Number(value) : '';
+    const tenths = ['alDays', 'serviceYears', 'preTransitionYears'].includes(key) ||
+      (key === 'noticeLength' && raw.noticeUnit !== 'days');
+    cfg[key] = parseAmount(raw[key], tenths);
   }
   if (['365', '366', 'custom'].includes(raw.periodMode)) cfg.periodMode = raw.periodMode;
   if (cfg.periodMode === 'custom') cfg.customPeriodDays = cfg.periodDays;

@@ -118,7 +118,7 @@ main {
   margin-inline-start: auto;
 }
 
-button, select, input[type="number"], #offline {
+button, select, input[inputmode], #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -297,7 +297,7 @@ button:active { filter: brightness(0.92) }
   padding: 8px 8px;
 }
 
-.stepper input[type="number"] {
+.stepper input[inputmode] {
   width: 100%;
   min-width: 0;
   text-align: center;
@@ -626,7 +626,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
           <div class="stepper">
             <button id="baseDown" type="button" aria-label="-1000">−1k</button>
-            <input size="1" id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="1" value="22000">
+            <input size="1" id="baseMonthly" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="2000000" data-step="1" value="22000">
             <button id="baseUp" type="button" aria-label="+1000">+1k</button>
           </div>
           <small id="grossEquiv" class="muted num"></small>
@@ -636,7 +636,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
           <div class="stepper">
             <button id="varDown" type="button" aria-label="-2000">−2k</button>
-            <input size="1" id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="36000">
+            <input size="1" id="variablePay" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="36000">
             <button id="varUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -647,7 +647,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
           <div class="stepper">
             <button id="customDaysDown" type="button" aria-label="-15">−15</button>
-            <input size="1" id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <input size="1" id="customDays" type="text" inputmode="numeric" autocomplete="off" data-min="1" data-max="366" data-step="1" value="180">
             <button id="customDaysUp" type="button" aria-label="+15">+15</button>
           </div>
         </div>
@@ -656,7 +656,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
           <div class="stepper">
             <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
-            <input size="1" id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="150000">
+            <input size="1" id="customTotalWages" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="150000">
             <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -667,7 +667,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
           <div class="stepper">
             <button id="disDaysDown" type="button" aria-label="-1">−1</button>
-            <input size="1" id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <input size="1" id="disregardedDays" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="365" data-step="1" value="0">
             <button id="disDaysUp" type="button" aria-label="+1">+1</button>
           </div>
           <small id="effective" class="muted"></small>
@@ -677,7 +677,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
           <div class="stepper">
             <button id="disPayDown" type="button" aria-label="-500">−500</button>
-            <input size="1" id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="0">
+            <input size="1" id="disregardedPay" type="text" inputmode="numeric" autocomplete="off" data-min="0" data-max="20000000" data-step="1" value="0">
             <button id="disPayUp" type="button" aria-label="+500">+500</button>
           </div>
         </div>
@@ -698,7 +698,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <div class="notice-row">
             <div class="stepper">
               <button id="noticeDown" type="button" aria-label="-1">−1</button>
-              <input size="1" id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <input size="1" id="noticeLength" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="365" data-step="1" value="1">
               <button id="noticeUp" type="button" aria-label="+1">+1</button>
             </div>
             <div class="unit-toggle" role="group">
@@ -712,7 +712,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
           <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
           <div class="stepper">
             <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
-            <input size="1" id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.1" value="5">
+            <input size="1" id="alDays" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="120" data-step="0.1" value="5">
             <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
           </div>
           <small id="leaveValue" class="muted"></small>
@@ -733,7 +733,7 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
             <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
             <div class="stepper">
               <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input size="1" id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="3">
+              <input size="1" id="serviceYears" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="60" data-step="0.1" value="3">
               <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
@@ -742,14 +742,14 @@ input[aria-invalid="true"] { outline: 2px solid var(--danger) }
             <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
             <div class="stepper">
               <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input size="1" id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="1">
+              <input size="1" id="preTransitionYears" type="text" inputmode="decimal" autocomplete="off" data-min="0" data-max="60" data-step="0.1" value="1">
               <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
         </div>
         <div id="preField" class="field" hidden>
           <label class="label" for="preMonthly" data-text="preWage"></label>
-          <input size="1" id="preMonthly" type="number" inputmode="numeric" min="1" max="2000000" step="1">
+          <input size="1" id="preMonthly" type="text" inputmode="numeric" autocomplete="off" data-min="1" data-max="2000000" data-step="1">
         </div>
         <p id="spNote" class="muted"></p>
       </div>
@@ -959,6 +959,8 @@ const messages = {
     "disregardedPay": "Use whole HKD within gross wages. If no days are disregarded, enter 0.",
     "periodDays": "Enter 1–366 whole days.",
     "preMonthly": "Enter the monthly wage before 1 May 2025 (HK$1–2,000,000).",
+    "wholeFormat": "Enter whole numbers using digits only, without separators.",
+    "decimalFormat": "Use a whole number or one decimal place (1.5 or 1,5). Omit thousands separators.",
     "invalid": "Enter {min}–{max} in steps of {step}.",
     "daysLeft": "Effective days: {days}",
     "employee": "Employee pays",
@@ -1068,6 +1070,8 @@ const messages = {
     "disregardedPay": "剔除期工資請填整數，不能超過總工資。未剔除日數時請填 0。",
     "periodDays": "計算期請填 1 至 366 的整數。",
     "preMonthly": "請填轉制前月薪（港幣 1 至 2,000,000 元）。",
+    "wholeFormat": "請只填整數，不含小數點或千分位符號。",
+    "decimalFormat": "請填整數或一位小數（例如 1.5 或 1,5），不加千分位。",
     "invalid": "請填 {min} 至 {max}，最小單位為 {step}。",
     "daysLeft": "有效日數：{days} 日",
     "employee": "僱員應付",
@@ -1126,6 +1130,15 @@ function cents(numerator, denominator) {
   return Math.floor((numerator * 100 + denominator / 2) / denominator);
 }
 
+// Read the complete text before conversion. A number input may silently turn 1,5 into 15.
+function parseAmount(value, tenths) {
+  if (typeof value !== 'string') return Number.isFinite(value) ? value : '';
+  const syntax = tenths ? /^[0-9]+(?:[.,][0-9])?$/ : /^[0-9]+$/;
+  if (!syntax.test(value)) return value;
+  const n = Number(value.replace(',', '.'));
+  return n <= Number.MAX_SAFE_INTEGER ? n : value;
+}
+
 function normalizeConfig(raw = {}) {
   const cfg = {
     schemaVersion: 1, periodMode: '365', periodDays: 180, customPeriodDays: 180,
@@ -1137,9 +1150,9 @@ function normalizeConfig(raw = {}) {
   for (const key of Object.keys(cfg)) {
     if (typeof cfg[key] !== 'number' && key !== 'preMonthly') continue;
     if (key === 'schemaVersion' || raw[key] === undefined) continue;
-    const value = raw[key];
-    cfg[key] = (typeof value === 'number' || typeof value === 'string' && value.trim()) &&
-      Number.isFinite(Number(value)) ? Number(value) : '';
+    const tenths = ['alDays', 'serviceYears', 'preTransitionYears'].includes(key) ||
+      (key === 'noticeLength' && raw.noticeUnit !== 'days');
+    cfg[key] = parseAmount(raw[key], tenths);
   }
   if (['365', '366', 'custom'].includes(raw.periodMode)) cfg.periodMode = raw.periodMode;
   if (cfg.periodMode === 'custom') cfg.customPeriodDays = cfg.periodDays;
@@ -1499,11 +1512,11 @@ function render() {
   syncNum('preTransitionYears', state.preTransitionYears);
   syncNum('preMonthly', state.preMonthly);
 
-  el('noticeLength').step = state.noticeUnit === 'months' ? '0.1' : '1';
-  el('noticeLength').max = state.noticeUnit === 'months' ? '12' : '365';
-  el('disregardedDays').max = String(Math.max(0, state.periodDays - 1));
-  el('preTransitionYears').max = String(state.serviceYears);
-  el('disregardedPay').max = String(state.disregardedDays ? (custom
+  el('noticeLength').dataset.step = state.noticeUnit === 'months' ? '0.1' : '1';
+  el('noticeLength').dataset.max = state.noticeUnit === 'months' ? '12' : '365';
+  el('disregardedDays').dataset.max = String(Math.max(0, state.periodDays - 1));
+  el('preTransitionYears').dataset.max = String(state.serviceYears);
+  el('disregardedPay').dataset.max = String(state.disregardedDays ? (custom
     ? state.customTotalWages : state.baseMonthly * 12 + Number(state.variablePay)) : 0);
   const noticeStep = state.noticeUnit === 'months' ? '0.5' : '1';
   for (const [id, prefix] of [['noticeDown', '−'], ['noticeUp', '+']]) {
@@ -1525,8 +1538,10 @@ function render() {
   }
   const error = el('fieldError') || document.createElement('small');
   if (bad) {
-    const message = (t[res.error] || t.invalid).replace('{max}', bad.max)
-      .replace('{min}', bad.min).replace('{step}', bad.step);
+    const message = typeof state[res.error] === 'string' && state[res.error]
+      ? (bad.dataset.step === '0.1' ? t.decimalFormat : t.wholeFormat)
+      : (t[res.error] || t.invalid).replace('{max}', bad.dataset.max)
+      .replace('{min}', bad.dataset.min).replace('{step}', bad.dataset.step);
     error.id = 'fieldError';
     error.className = 'field-error';
     error.setAttribute('role', 'alert');
@@ -1603,8 +1618,8 @@ for (const btn of document.querySelectorAll('[data-sp-mode]')) {
 
 function bindStepper(inputId, downId, upId, key, delta, min = 0) {
   const input = el(inputId);
-  el(downId).onclick = () => patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
-  el(upId).onclick = () => patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
+  el(downId).onclick = () => Number.isFinite(state[key]) && patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
+  el(upId).onclick = () => Number.isFinite(state[key]) && patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
   input.oninput = () => patchState({ [key]: input.value });
 }
 
@@ -1620,10 +1635,12 @@ bindStepper('preTransitionYears', 'preYearsDown', 'preYearsUp', 'preTransitionYe
 
 // Notice length stepper uses dynamic step (0.5m vs 1d)
 el('noticeDown').onclick = () => {
+  if (!Number.isFinite(state.noticeLength)) return;
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
   patchState({ noticeLength: Math.max(0, Math.round((state.noticeLength - step) * 10) / 10) });
 };
 el('noticeUp').onclick = () => {
+  if (!Number.isFinite(state.noticeLength)) return;
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
   patchState({ noticeLength: Math.round((Number(state.noticeLength) + step) * 10) / 10 });
 };
