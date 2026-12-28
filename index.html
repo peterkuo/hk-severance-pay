@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="HK">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -39,12 +39,13 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
     <section class="card hero-card" aria-live="polite">
+      <p id="expiry" class="insight-banner" data-tone="warn" data-text="expired" hidden></p>
+      <p id="storageWarning" role="alert" hidden></p>
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Estimated Final Settlement</span>
         <span id="statusPill" class="status-pill" data-status="uplift">EO Cap. 57 · 713 Formula</span>
@@ -72,6 +73,7 @@
         </div>
       </div>
       <p id="trapBanner" class="insight-banner"></p>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
 
     <section class="card controls-card">
@@ -89,7 +91,7 @@
           <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
           <div class="stepper">
             <button id="baseDown" type="button" aria-label="-1000">−1k</button>
-            <input id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="500" value="22000">
+            <input size="1" id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="1" value="22000">
             <button id="baseUp" type="button" aria-label="+1000">+1k</button>
           </div>
           <small id="grossEquiv" class="muted num"></small>
@@ -99,7 +101,7 @@
           <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
           <div class="stepper">
             <button id="varDown" type="button" aria-label="-2000">−2k</button>
-            <input id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="36000">
+            <input size="1" id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="36000">
             <button id="varUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -110,7 +112,7 @@
           <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
           <div class="stepper">
             <button id="customDaysDown" type="button" aria-label="-15">−15</button>
-            <input id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <input size="1" id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
             <button id="customDaysUp" type="button" aria-label="+15">+15</button>
           </div>
         </div>
@@ -119,7 +121,7 @@
           <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
           <div class="stepper">
             <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
-            <input id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="150000">
+            <input size="1" id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="150000">
             <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -130,16 +132,17 @@
           <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
           <div class="stepper">
             <button id="disDaysDown" type="button" aria-label="-1">−1</button>
-            <input id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <input size="1" id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
             <button id="disDaysUp" type="button" aria-label="+1">+1</button>
           </div>
+          <small id="effective" class="muted"></small>
         </div>
 
         <div class="field">
           <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
           <div class="stepper">
             <button id="disPayDown" type="button" aria-label="-500">−500</button>
-            <input id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="100" value="0">
+            <input size="1" id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="0">
             <button id="disPayUp" type="button" aria-label="+500">+500</button>
           </div>
         </div>
@@ -160,7 +163,7 @@
           <div class="notice-row">
             <div class="stepper">
               <button id="noticeDown" type="button" aria-label="-1">−1</button>
-              <input id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <input size="1" id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
               <button id="noticeUp" type="button" aria-label="+1">+1</button>
             </div>
             <div class="unit-toggle" role="group">
@@ -174,9 +177,10 @@
           <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
           <div class="stepper">
             <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
-            <input id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.5" value="5">
+            <input size="1" id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.1" value="5">
             <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
           </div>
+          <small id="leaveValue" class="muted"></small>
         </div>
       </div>
 
@@ -194,7 +198,7 @@
             <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
             <div class="stepper">
               <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="3">
+              <input size="1" id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="3">
               <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
@@ -203,10 +207,14 @@
             <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
             <div class="stepper">
               <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <input size="1" id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="1">
               <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
+        </div>
+        <div id="preField" class="field" hidden>
+          <label class="label" for="preMonthly" data-text="preWage"></label>
+          <input size="1" id="preMonthly" type="number" inputmode="numeric" min="1" max="2000000" step="1">
         </div>
         <p id="spNote" class="muted"></p>
       </div>
@@ -242,7 +250,7 @@
         </button>
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+
     </section>
   </main>
 
@@ -252,6 +260,7 @@
       <button id="close" aria-label="Close">×</button>
     </form>
 
+    <select id="language" aria-label="Language"></select>
     <button id="share" type="button" class="share-top-btn">
       <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
       <span data-text="share">Share</span>

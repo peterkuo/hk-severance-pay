@@ -18,3 +18,14 @@
 
 ## 📥 第四層：近期收件區
 - 2026-12-27：首版 `v001 · Beta` 產線建置與全套驗收完成，待 GH 發布員統一建倉與上線。
+
+## 領域與參考關係
+
+```knowledge-links
+{"app":"hk-severance-pay","domain":"財務／稅務／法規試算","secondary":["勞動"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
+```
+
+### v003 香港勞工處核對（2026-12-28）
+- [平均工資](https://www.labour.gov.hk/tc/labour/avgMonthSalaryCalculator.htm)與[代通知金表二](https://www.labour.gov.hk/tc/faq/cap57d_whole.htm)同時剔除期間及相應工資。有效日數必須大於零。通知期按日輸入通常須付薪的日數。短期與剔除後等比月薪是估算，各應付款項按分四捨五入後相加，非官方指定捨入法。不同指明日請分開試算。
+- [轉制問答](https://www.op.labour.gov.hk/tc/faq.html)與[官方試算](https://www.op.labour.gov.hk/tc/calculator.html)採月薪僱員分段基數。轉制前另填，後段選用離職前平均月薪。各段月薪上限 22,500 元，總額超過 390,000 元先扣後段。未扣任何對沖，未判斷個別法定資格。
+- 廢止 v002 把剔除日數自動改成期間減一的行為。舊存檔無法辨別曾遭改值的輸入，僅剩一天時提示核對。跨頁存檔若已變動，舊頁保留試算並提示重新載入。

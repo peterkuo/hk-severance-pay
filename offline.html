@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="HK">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -427,6 +427,11 @@ button:active { filter: brightness(0.92) }
 }
 
 @media (max-width: 600px) {
+  :root { --top-gap: 10px }
+  .topbar { flex-wrap: nowrap }
+  .title-row { gap: 4px }
+  .title-row strong { font-size: .94rem }
+  .region-badge { padding: 2px 4px }
   .seg-row-3 { grid-template-columns: 1fr }
   .seg-row-2 { grid-template-columns: 1fr }
   .num-grid { grid-template-columns: 1fr }
@@ -544,6 +549,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+.field, .foot-cell, .bd-cell { grid-template-columns: minmax(0, 1fr); min-width: 0 }
+.num, #totalPayoutValue, .field, .status-pill { overflow-wrap: anywhere; min-width: 0 }
+input[aria-invalid="true"] { outline: 2px solid var(--danger) }
+.field-error, #storageWarning { color: var(--danger); font-weight: 600 }
+#preMonthly { width: 100%; min-height: 44px; padding: 8px; font-size: 1rem }
+#copySummary:disabled { opacity: .5; cursor: not-allowed }
+#expiry { background: #fff2bc; color: #614908 }
 </style>
 </head>
 <body>
@@ -561,12 +574,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
     <section class="card hero-card" aria-live="polite">
+      <p id="expiry" class="insight-banner" data-tone="warn" data-text="expired" hidden></p>
+      <p id="storageWarning" role="alert" hidden></p>
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Estimated Final Settlement</span>
         <span id="statusPill" class="status-pill" data-status="uplift">EO Cap. 57 · 713 Formula</span>
@@ -594,6 +608,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </div>
       </div>
       <p id="trapBanner" class="insight-banner"></p>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
 
     <section class="card controls-card">
@@ -611,7 +626,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="baseMonthly" class="label" data-text="baseMonthlyLabel">Monthly Base Salary (HK$)</label>
           <div class="stepper">
             <button id="baseDown" type="button" aria-label="-1000">−1k</button>
-            <input id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="500" value="22000">
+            <input size="1" id="baseMonthly" type="number" inputmode="numeric" min="0" max="2000000" step="1" value="22000">
             <button id="baseUp" type="button" aria-label="+1000">+1k</button>
           </div>
           <small id="grossEquiv" class="muted num"></small>
@@ -621,7 +636,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="variablePay" class="label" data-text="variablePayLabel">12m Commission / Allowance / OT (HK$)</label>
           <div class="stepper">
             <button id="varDown" type="button" aria-label="-2000">−2k</button>
-            <input id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="36000">
+            <input size="1" id="variablePay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="36000">
             <button id="varUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -632,7 +647,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="customDays" class="label" data-text="customDaysLabel">Employment Days in Period</label>
           <div class="stepper">
             <button id="customDaysDown" type="button" aria-label="-15">−15</button>
-            <input id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
+            <input size="1" id="customDays" type="number" inputmode="numeric" min="1" max="366" step="1" value="180">
             <button id="customDaysUp" type="button" aria-label="+15">+15</button>
           </div>
         </div>
@@ -641,7 +656,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="customTotalWages" class="label" data-text="customTotalWagesLabel">Total Wages Earned (HK$)</label>
           <div class="stepper">
             <button id="customWagesDown" type="button" aria-label="-2000">−2k</button>
-            <input id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="150000">
+            <input size="1" id="customTotalWages" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="150000">
             <button id="customWagesUp" type="button" aria-label="+2000">+2k</button>
           </div>
         </div>
@@ -652,16 +667,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="disregardedDays" class="label" data-text="disregardedDaysLabel">Disregarded Days (Unpaid / &lt;100% Sick)</label>
           <div class="stepper">
             <button id="disDaysDown" type="button" aria-label="-1">−1</button>
-            <input id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
+            <input size="1" id="disregardedDays" type="number" inputmode="numeric" min="0" max="365" step="1" value="0">
             <button id="disDaysUp" type="button" aria-label="+1">+1</button>
           </div>
+          <small id="effective" class="muted"></small>
         </div>
 
         <div class="field">
           <label for="disregardedPay" class="label" data-text="disregardedPayLabel">Disregarded Wages Paid (HK$)</label>
           <div class="stepper">
             <button id="disPayDown" type="button" aria-label="-500">−500</button>
-            <input id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="100" value="0">
+            <input size="1" id="disregardedPay" type="number" inputmode="numeric" min="0" max="20000000" step="1" value="0">
             <button id="disPayUp" type="button" aria-label="+500">+500</button>
           </div>
         </div>
@@ -682,7 +698,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <div class="notice-row">
             <div class="stepper">
               <button id="noticeDown" type="button" aria-label="-1">−1</button>
-              <input id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
+              <input size="1" id="noticeLength" type="number" inputmode="decimal" min="0" max="365" step="1" value="1">
               <button id="noticeUp" type="button" aria-label="+1">+1</button>
             </div>
             <div class="unit-toggle" role="group">
@@ -696,9 +712,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="alDays" class="label" data-text="alDaysLabel">Untaken Annual Leave (Days)</label>
           <div class="stepper">
             <button id="alDown" type="button" aria-label="-0.5">−0.5</button>
-            <input id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.5" value="5">
+            <input size="1" id="alDays" type="number" inputmode="decimal" min="0" max="120" step="0.1" value="5">
             <button id="alUp" type="button" aria-label="+0.5">+0.5</button>
           </div>
+          <small id="leaveValue" class="muted"></small>
         </div>
       </div>
 
@@ -716,7 +733,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
             <label for="serviceYears" class="label" data-text="serviceYearsLabel">Years of Service (min 2y for SP)</label>
             <div class="stepper">
               <button id="yearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="3">
+              <input size="1" id="serviceYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="3">
               <button id="yearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
@@ -725,10 +742,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
             <label for="preTransitionYears" class="label" data-text="preYearsLabel">Service Before 1 May 2025 (yrs)</label>
             <div class="stepper">
               <button id="preYearsDown" type="button" aria-label="-0.5">−0.5</button>
-              <input id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <input size="1" id="preTransitionYears" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="1">
               <button id="preYearsUp" type="button" aria-label="+0.5">+0.5</button>
             </div>
           </div>
+        </div>
+        <div id="preField" class="field" hidden>
+          <label class="label" for="preMonthly" data-text="preWage"></label>
+          <input size="1" id="preMonthly" type="number" inputmode="numeric" min="1" max="2000000" step="1">
         </div>
         <p id="spNote" class="muted"></p>
       </div>
@@ -764,7 +785,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </button>
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+
     </section>
   </main>
 
@@ -774,6 +795,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
       <button id="close" aria-label="Close">×</button>
     </form>
 
+    <select id="language" aria-label="Language"></select>
     <button id="share" type="button" class="share-top-btn">
       <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>
       <span data-text="share">Share</span>
@@ -831,7 +853,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -849,16 +871,13 @@ const messages = {
     "close": "Close",
     "heroLabel": "Estimated Final Settlement",
     "adwInline": "713 ADW: HK${adw}/d · AMW: HK${amw}/mo",
-    "statusPillStandard": "EO Cap. 57 · 713 Formula",
-    "statusPillUplift": "+HK${diff} vs. base-only",
-    "statusPillShortService": "<90d: check AL rule",
     "heroAdwLabel": "713 Daily Wage (ADW)",
     "heroPilnLabel": "Payment in Lieu of Notice",
     "heroAlLabel": "Untaken Annual Leave",
     "heroSpLabel": "Severance / LSP",
-    "trapUplift": "713 protection adds HK${diff} compared to using base monthly salary alone (includes variable pay & disregarded leave).",
-    "trapBaseMatch": "Matches base salary (no variable pay or disregarded days entered).",
-    "trapShortAl": "Under 90 days in leave year: pro-rata annual leave is normally only payable after 3 months of continuous service (EO s.41AA).",
+    "trapUplift": "Net settlement is HK${diff} higher than the base-only estimate.",
+    "trapBaseMatch": "Net settlement matches the base-only estimate.",
+    "trapShortAl": "Check three months of continuous employment in the leave year for pro-rata leave. Enter only days owed.",
     "trapCustom": "Short-period mode (<12m): 713 ADW averages your actual wages over {days} effective working calendar days.",
     "periodLabel": "12-Month Lookback Period",
     "period365": "365d (12m)",
@@ -885,26 +904,26 @@ const messages = {
     "serviceYearsLabel": "Years of Service (min 2y for SP)",
     "preYearsLabel": "Service Before 1 May 2025 (yrs)",
     "spIneligible": "Requires at least 24 months (2 years) of continuous service for statutory Severance Payment.",
-    "spSplitNote": "Cap: HK$22,500/mo × 2/3 (max HK$390,000). Cash (post-1 May 2025): HK${post} · Offsettable (pre-1 May 2025): HK${pre}.",
+    "spSplitNote": "Before offsets: HK${pre} for service before 1 May 2025, HK${post} thereafter. Mandatory employer MPF offsets apply only to the former. Check eligibility separately (SP 2 years, LSP 5 years).",
     "auditTitle": "713 Calculation Audit",
     "bdNetWages": "Adjusted Wages",
     "bdNetDays": "Adjusted Days",
     "bdAdw": "713 ADW",
     "bdAmw": "713 AMW",
-    "statutoryBar": "Payment due within 7 days of termination (EO s.25) · Statutory AL scale: 7–14 days/yr.",
+    "statutoryBar": "Amounts before offsets. Confirm eligibility and payment deadlines separately with the Labour Department.",
     "copySummary": "Copy 713 Breakdown",
     "reset": "Reset",
     "copied": "713 breakdown copied to clipboard.",
     "copyFallback": "Copy failed. Please select and copy the figures on screen.",
     "resetDone": "Inputs reset to defaults.",
     "undo": "Undo",
-    "disclaimerShort": "Local estimate only (HK Employment Ordinance Cap. 57, 2025–2026 constants). Not formal legal, tax, or financial advice.",
+    "disclaimerShort": "Local estimate only (HK Employment Ordinance Cap. 57, 2025–2026 constants). Not formal legal, tax, or financial advice. Source: Hong Kong Labour Department.",
     "rulesHeading": "HK Employment Ordinance (Cap. 57) — 713 Formula",
     "rulesBody": "ADW = (12m Total Wages − Disregarded Wages) ÷ (Period Days − Disregarded Days). Disregarded periods include rest days, statutory holidays, annual leave, sickness days, maternity/paternity leave, work-injury sick leave, and agreed unpaid/no-work days where full wages were not paid. Monthly-rated PILN uses 12m Average Monthly Wage (AMW); daily/weekly-rated PILN and untaken annual leave use 713 ADW.",
     "constantsHeading": "2025–2026 Official Constants & Sources",
     "constantsBody": "Source: Hong Kong Labour Department — Employment Ordinance (Cap. 57), Employment (Amendment) Ordinance 2007 (713), and MPF Offsetting Abolition (effective 1 May 2025). Statutory AL increases from 7 days (Years 1–2) to 14 days (Year 9+). Severance/LSP formula: min(Monthly Wage, HK$22,500) × 2/3 × Years, capped at HK$390,000; post-1 May 2025 service cannot be offset by employer mandatory MPF contributions.",
     "regionHeading": "Applicable Region & Disclaimer",
-    "regionNotice": "Strictly applicable to Hong Kong (HK) Employment Ordinance (Cap. 57) continuous contracts. All calculations run locally in your browser with zero uploads. Figures are estimates for reference only and do not constitute formal legal, tax, or financial advice.",
+    "regionNotice": "Strictly applicable to Hong Kong (HK) Employment Ordinance (Cap. 57) continuous contracts. All calculations run locally in your browser with zero uploads. Figures are estimates for reference only and do not constitute formal legal, tax, or financial advice. Monthly-rated employees only. Use normally paid days for daily notice. Short or adjusted periods use a proportional monthly estimate. For SP/LSP enter the pre-transition wage separately and use the estimated average at termination for later service. Each payable item is rounded to cents, then added.",
     "pastTitle": "Version history",
     "pastCurrent": "Current version",
     "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
@@ -933,7 +952,23 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "HK 713 ADW & Final Pay (EO Cap. 57)\nAdjusted Wages: HK${netWages} / {netDays} days\n713 ADW: HK${adw}/day · 713 AMW: HK${amw}/mo\nPayment in Lieu of Notice: {piln}\nUntaken Annual Leave ({alDays}d): HK${alPay}{spLine}\nEstimated Final Settlement: HK${total}"
+    "summaryTemplate": "HK 713 ADW & Final Pay (EO Cap. 57)\nAdjusted Wages: HK${netWages} / {netDays} days\n713 ADW: HK${adw}/day · 713 AMW: HK${amw}/mo\nPayment in Lieu of Notice: {piln}\nUntaken Annual Leave ({alDays}d): HK${alPay}{spLine}\nEstimated Final Settlement: {total} · {payer}",
+    "singleDay": "Only one day remains. Check that the adjusted wages belong to this day.",
+    "paused": "Check input",
+    "disregardedDays": "Enter whole disregarded days from 0 to {max}. At least one day must remain.",
+    "disregardedPay": "Use whole HKD within gross wages. If no days are disregarded, enter 0.",
+    "periodDays": "Enter 1–366 whole days.",
+    "preMonthly": "Enter the monthly wage before 1 May 2025 (HK$1–2,000,000).",
+    "invalid": "Enter {min}–{max} in steps of {step}.",
+    "daysLeft": "Effective days: {days}",
+    "employee": "Employee pays",
+    "employer": "Employer pays",
+    "even": "No net payment",
+    "less": "Net settlement is HK${diff} lower than the base-only estimate.",
+    "preWage": "Pre-transition monthly wage (HK$)",
+    "expired": "2026 estimates. Check for changes with the Hong Kong Labour Department.",
+    "conflict": "Another tab changed the saved estimate. Edits here are temporary. Reload to see the saved data.",
+    "noSave": "Local storage unavailable. Changes are temporary."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -945,16 +980,13 @@ const messages = {
     "close": "關閉",
     "heroLabel": "離職應結總額估算",
     "adwInline": "713 日薪：HK${adw} · 月均：HK${amw}",
-    "statusPillStandard": "《僱傭條例》第 57 章 · 713",
-    "statusPillUplift": "較底薪計多 HK${diff}",
-    "statusPillShortService": "未滿 90 日請核實年假資格",
     "heroAdwLabel": "713 平均日薪 (ADW)",
     "heroPilnLabel": "代通知金",
     "heroAlLabel": "未放年假薪酬",
     "heroSpLabel": "遣散費／長服金",
-    "trapUplift": "713 條例保障：計入佣金津貼並剔除不計算期後，應結金額比僅用月薪底薪多 HK${diff}。",
-    "trapBaseMatch": "與底薪計算相同（目前未填入浮動薪酬或剔除日數）。",
-    "trapShortAl": "受僱未滿 90 日：按比例年假薪酬一般須於該假期年受僱滿 3 個月方合資格（第 41AA 條）。",
+    "trapUplift": "淨額比只用底薪計算多 HK${diff}。",
+    "trapBaseMatch": "淨額與只用底薪計算相同。",
+    "trapShortAl": "按比例年假請核對該假期年是否連續受僱滿 3 個月，只填應付日數。",
     "trapCustom": "未滿 12 個月模式：713 平均日薪以實際受僱 {days} 個有效曆日計算。",
     "periodLabel": "過去 12 個月計算期",
     "period365": "365 日（12 個月）",
@@ -981,26 +1013,26 @@ const messages = {
     "serviceYearsLabel": "服務年資（遣散費須滿 2 年）",
     "preYearsLabel": "2025年5月1日前年資（年）",
     "spIneligible": "法定遣散費須連續受僱不少於 24 個月（2 年）方合資格。",
-    "spSplitNote": "上限：月薪 HK$22,500 × 2/3（總上限 HK$390,000）。2025年5月1日後現金部分（不可強積金對沖）：HK${post} · 轉制前可對沖部分：HK${pre}。",
+    "spSplitNote": "對沖前估算：轉制前 HK${pre}，轉制後 HK${post}。僱主強積金強制性供款只可對沖前者。資格另核（遣散費滿 2 年、長服金滿 5 年）。",
     "auditTitle": "713 公式核對明細",
     "bdNetWages": "調整後總工資",
     "bdNetDays": "調整後總日數",
     "bdAdw": "713 平均日薪",
     "bdAmw": "713 平均月薪",
-    "statutoryBar": "終止僱傭款項須於離職後 7 日內支付（第 25 條）· 法定年假為每年 7–14 日。",
+    "statutoryBar": "金額未扣對沖。請另向勞工處核對資格及各項付款期限。",
     "copySummary": "複製 713 結算明細",
     "reset": "重設",
     "copied": "已複製 713 結算明細。",
     "copyFallback": "複製失敗，請手動選取畫面數字複製。",
     "resetDone": "已重設為預設試算值。",
     "undo": "復原",
-    "disclaimerShort": "僅供本機試算參考，非正式法律／稅務／財務意見（依香港《僱傭條例》第 57 章 2025–2026 年度法定常數）。",
+    "disclaimerShort": "僅供本機試算參考，非正式法律／稅務／財務意見（依香港《僱傭條例》第 57 章 2025–2026 年度法定常數）。 資料來源：香港勞工處。",
     "rulesHeading": "香港《僱傭條例》（第 57 章）713 公式說明",
     "rulesBody": "平均日薪 (ADW) ＝（12 個月總工資 − 不計算期內工資）÷（計算期總日數 − 不計算日數）。「不計算在內」的期間包括休息日、法定假日、年假、病假、產假／侍產假、工傷病假及獲僱主同意的無薪假等未獲全薪期間。以「月」計的代通知金須採用 12 個月平均月薪 (AMW)；以「日」計的代通知金及未放年假薪酬則採用 713 平均日薪 (ADW)。",
     "constantsHeading": "2025–2026 年度官方常數與來源",
     "constantsBody": "依據香港勞工處《僱傭條例》（第 57 章）、《2007年僱傭（修訂）條例》（713 條例）及 2025 年 5 月 1 日生效之取消強積金對沖安排。法定年假由第 1–2 年 7 日遞增至第 9 年及以上 14 日。遣散費／長服金計算上限為月薪 HK$22,500 × 2/3 × 年資，總上限 HK$390,000；2025 年 5 月 1 日起的服務年資不可再用僱主強積金強制性供款累算權益對沖。",
     "regionHeading": "適用地區與免責聲明",
-    "regionNotice": "本工具僅適用於香港特別行政區（HK）《僱傭條例》第 57 章連續性合約計算。所有計算完全於本機瀏覽器執行，絕不上傳任何資料；結果僅供本機試算參考，並非正式法律、稅務或財務意見。",
+    "regionNotice": "本工具僅適用於香港特別行政區（HK）《僱傭條例》第 57 章連續性合約計算。所有計算完全於本機瀏覽器執行，絕不上傳任何資料；結果僅供本機試算參考，並非正式法律、稅務或財務意見。 適用月薪僱員。按日計通知期請填通常有薪日數。短期或有剔除時按天數等比估算月薪。遣散費／長服金須另填轉制前工資，轉制後採離職前平均月薪估算。各應付款項四捨五入至分再加總。",
     "pastTitle": "歷史版本",
     "pastCurrent": "目前版本",
     "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
@@ -1029,7 +1061,23 @@ const messages = {
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
     "updateFailed": "更新失敗，請確認連線後再試。",
-    "summaryTemplate": "香港 713 平均日薪與離職結算（《僱傭條例》第 57 章）\n調整後工資：HK${netWages} / {netDays} 日\n713 平均日薪：HK${adw}/日 · 平均月薪：HK${amw}/月\n代通知金：{piln}\n未放年假薪酬（{alDays} 日）：HK${alPay}{spLine}\n離職應結總額估算：HK${total}"
+    "summaryTemplate": "香港 713 平均日薪與離職結算（《僱傭條例》第 57 章）\n調整後工資：HK${netWages} / {netDays} 日\n713 平均日薪：HK${adw}/日 · 平均月薪：HK${amw}/月\n代通知金：{piln}\n未放年假薪酬（{alDays} 日）：HK${alPay}{spLine}\n離職應結總額估算：{total} · {payer}",
+    "singleDay": "只剩 1 個有效日，請確認剔除後工資確實只屬於這一天。",
+    "paused": "暫停試算",
+    "disregardedDays": "剔除日數請填 0 至 {max} 的整數，至少保留 1 日。",
+    "disregardedPay": "剔除期工資請填整數，不能超過總工資。未剔除日數時請填 0。",
+    "periodDays": "計算期請填 1 至 366 的整數。",
+    "preMonthly": "請填轉制前月薪（港幣 1 至 2,000,000 元）。",
+    "invalid": "請填 {min} 至 {max}，最小單位為 {step}。",
+    "daysLeft": "有效日數：{days} 日",
+    "employee": "僱員應付",
+    "employer": "僱主應付",
+    "even": "無須補付",
+    "less": "淨額比只用底薪計算少 HK${diff}。",
+    "preWage": "2025 年 5 月 1 日轉制前月薪（港元）",
+    "expired": "本試算採 2026 年資料，請向香港勞工處核對最新規定。",
+    "conflict": "另一分頁已更新存檔。此頁變更僅暫存，重新載入可查看已存資料。",
+    "noSave": "無法寫入本機，變更僅暫存於此頁。"
   }
 };
 
@@ -1060,7 +1108,11 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 const STATUTORY_SP_MONTHLY_CAP = 22500;
 const STATUTORY_SP_TOTAL_CAP = 390000;
 const STATUTORY_SP_RATE = 2 / 3;
-const PRO_RATA_AL_MIN_DAYS = 90; // ~3 months continuous service in leave year
+const LAW_META = Object.freeze({
+  region: 'HK', taxYear: 2026, effectiveFrom: '2025-05-01', reviewDue: '2026-12-31',
+  authority: 'Hong Kong Labour Department',
+  officialUrl: 'https://www.labour.gov.hk/tc/labour/avgMonthSalaryCalculator.htm'
+});
 
 function clamp(n, min, max, fallback) {
   const num = Number(n);
@@ -1068,58 +1120,52 @@ function clamp(n, min, max, fallback) {
   return Math.min(max, Math.max(min, num));
 }
 
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+// Prices are entered in whole HKD. Round each payable item once, to cents,
+// using half-up on the magnitude. This is an estimate, not a statutory rounding rule.
+function cents(numerator, denominator) {
+  return Math.floor((numerator * 100 + denominator / 2) / denominator);
 }
 
 function normalizeConfig(raw = {}) {
-  const periodMode = ['365', '366', 'custom'].includes(raw.periodMode) ? raw.periodMode : '365';
-  const periodDays = periodMode === '365' ? 365
-    : periodMode === '366' ? 366
-      : Math.round(clamp(raw.periodDays, 1, 366, 180));
-
-  const baseMonthly = Math.round(clamp(raw.baseMonthly, 0, 2000000, 22000));
-  const variablePay = Math.round(clamp(raw.variablePay, 0, 20000000, 36000));
-  const customTotalWages = Math.round(clamp(raw.customTotalWages, 0, 20000000, 150000));
-
-  const maxDisregardedDays = Math.max(0, periodDays - 1);
-  const disregardedDays = Math.round(clamp(raw.disregardedDays, 0, maxDisregardedDays, 0));
-
-  const grossTotalRaw = periodMode === 'custom'
-    ? customTotalWages
-    : baseMonthly * 12 + variablePay;
-
-  const disregardedPay = Math.round(clamp(raw.disregardedPay, 0, grossTotalRaw, 0));
-
-  const noticeMode = ['receive', 'none', 'pay'].includes(raw.noticeMode) ? raw.noticeMode : 'receive';
-  const noticeUnit = ['months', 'days'].includes(raw.noticeUnit) ? raw.noticeUnit : 'months';
-  const noticeLength = noticeUnit === 'months'
-    ? Math.round(clamp(raw.noticeLength, 0, 12, 1) * 10) / 10
-    : Math.round(clamp(raw.noticeLength, 0, 365, 7));
-
-  const alDays = Math.round(clamp(raw.alDays, 0, 120, 5) * 10) / 10;
-
-  const includeSeverance = Boolean(raw.includeSeverance);
-  const serviceYears = Math.round(clamp(raw.serviceYears, 0, 60, 3) * 10) / 10;
-  const preTransitionYears = Math.round(clamp(raw.preTransitionYears, 0, serviceYears, 0) * 10) / 10;
-
-  return {
-    schemaVersion: 1,
-    periodMode,
-    periodDays,
-    baseMonthly,
-    variablePay,
-    customTotalWages,
-    disregardedDays,
-    disregardedPay,
-    noticeMode,
-    noticeUnit,
-    noticeLength,
-    alDays,
-    includeSeverance,
-    serviceYears,
-    preTransitionYears
+  const cfg = {
+    schemaVersion: 1, periodMode: '365', periodDays: 180, customPeriodDays: 180,
+    baseMonthly: 22000, variablePay: 36000, customTotalWages: 150000,
+    disregardedDays: 0, disregardedPay: 0, noticeMode: 'receive',
+    noticeUnit: 'months', noticeLength: 1, alDays: 5,
+    includeSeverance: false, serviceYears: 3, preTransitionYears: 0, preMonthly: ''
   };
+  for (const key of Object.keys(cfg)) {
+    if (typeof cfg[key] !== 'number' && key !== 'preMonthly') continue;
+    if (key === 'schemaVersion' || raw[key] === undefined) continue;
+    const value = raw[key];
+    cfg[key] = (typeof value === 'number' || typeof value === 'string' && value.trim()) &&
+      Number.isFinite(Number(value)) ? Number(value) : '';
+  }
+  if (['365', '366', 'custom'].includes(raw.periodMode)) cfg.periodMode = raw.periodMode;
+  if (cfg.periodMode === 'custom') cfg.customPeriodDays = cfg.periodDays;
+  else cfg.periodDays = Number(cfg.periodMode);
+  if (['receive', 'none', 'pay'].includes(raw.noticeMode)) cfg.noticeMode = raw.noticeMode;
+  if (raw.noticeUnit === 'days') cfg.noticeUnit = 'days';
+  cfg.includeSeverance = raw.includeSeverance === true;
+  return cfg;
+}
+
+function invalidField(c, gross) {
+  const ranges = c.periodMode === 'custom'
+    ? [['periodDays', 366, 1, 1], ['customTotalWages', 20000000]]
+    : [['baseMonthly', 2000000], ['variablePay', 20000000]];
+  ranges.push(['disregardedDays', c.periodDays - 1], ['disregardedPay', c.disregardedDays ? gross : 0]);
+  if (c.noticeMode !== 'none') ranges.push(c.noticeUnit === 'days'
+    ? ['noticeLength', 365] : ['noticeLength', 12, 10]);
+  ranges.push(['alDays', 120, 10]);
+  if (c.includeSeverance) {
+    ranges.push(['serviceYears', 60, 10], ['preTransitionYears', c.serviceYears, 10]);
+    if (c.serviceYears >= 2 && c.preTransitionYears > 0) ranges.push(['preMonthly', 2000000, 1, 1]);
+  }
+  for (const [key, max, scale = 1, min = 0] of ranges) {
+    if (!Number.isFinite(c[key]) || c[key] < min || c[key] > max || !Number.isInteger(c[key] * scale)) return key;
+  }
+  return null;
 }
 
 function calculateFinalPay(raw = {}) {
@@ -1128,88 +1174,46 @@ function calculateFinalPay(raw = {}) {
     ? cfg.customTotalWages
     : cfg.baseMonthly * 12 + cfg.variablePay;
 
-  const netWages = Math.max(0, grossWages - cfg.disregardedPay);
-  const netDays = Math.max(1, cfg.periodDays - cfg.disregardedDays);
+  const error = invalidField(cfg, grossWages);
+  if (error) return { config: cfg, error };
 
-  // 713 Average Daily Wage (ADW)
-  const adw = netWages / netDays;
-
-  // 713 Average Monthly Wage (AMW):
-  // For a 12-month period with 0 disregarded days, AMW = netWages / 12 exactly.
-  // When disregarded days exist or period < 12m, AMW = netWages / (netDays / (stdDaysPerMonth))
-  // where stdDaysPerMonth = (periodMode === '366' ? 366 : 365) / 12.
+  const netWages = grossWages - cfg.disregardedPay;
+  const netDays = cfg.periodDays - cfg.disregardedDays;
   const refYearDays = cfg.periodMode === '366' ? 366 : 365;
-  const effectiveMonths = netDays / (refYearDays / 12);
-  const amw = netWages / effectiveMonths;
+  // Monthly equivalent for shorter or adjusted periods is an estimate.
+  const monthlyNumerator = netWages * refYearDays;
+  const monthlyDenominator = netDays * 12;
+  const sign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
+  const months = cfg.noticeUnit === 'months';
+  const length = months ? Math.round(cfg.noticeLength * 10) : cfg.noticeLength;
+  const leave = Math.round(cfg.alDays * 10);
+  const piln = sign * (months ? cents(monthlyNumerator * length, monthlyDenominator * 10)
+    : cents(netWages * length, netDays));
+  const annual = cents(netWages * leave, netDays * 10);
+  const baseAnnual = cfg.baseMonthly * 12;
+  const baseline = sign * (months ? cents(cfg.baseMonthly * length, 10)
+    : cents(baseAnnual * length, cfg.periodDays)) + cents(baseAnnual * leave, cfg.periodDays * 10);
 
-  // Payment in Lieu of Notice (PILN)
-  const pilnMagnitude = cfg.noticeMode === 'none'
-    ? 0
-    : cfg.noticeUnit === 'months'
-      ? amw * cfg.noticeLength
-      : adw * cfg.noticeLength;
-  const pilnSign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
-  const pilnSigned = pilnSign * pilnMagnitude;
-
-  // Untaken Annual Leave Payout
-  const alPayout = adw * cfg.alDays;
-  const proRataAlWarning = cfg.periodMode === 'custom' && cfg.periodDays < PRO_RATA_AL_MIN_DAYS;
-
-  // Base-only baseline comparison (to illustrate 713 protection vs naive base-salary-only payout)
-  let baseOnlyAl = 0;
-  let baseOnlyPilnSigned = 0;
-  if (cfg.periodMode !== 'custom') {
-    const baseDaily = (cfg.baseMonthly * 12) / cfg.periodDays;
-    baseOnlyAl = baseDaily * cfg.alDays;
-    const basePilnMag = cfg.noticeMode === 'none'
-      ? 0
-      : cfg.noticeUnit === 'months'
-        ? cfg.baseMonthly * cfg.noticeLength
-        : baseDaily * cfg.noticeLength;
-    baseOnlyPilnSigned = pilnSign * basePilnMag;
-  }
-  const sevenThirteenUplift = cfg.periodMode === 'custom'
-    ? 0
-    : (pilnSigned + alPayout) - (baseOnlyPilnSigned + baseOnlyAl);
-
-  // Optional Statutory Severance / Long Service Payment (EO s.31G & 1 May 2025 MPF Offsetting Abolition)
-  let spEligible = false;
-  let spMonthlyUsed = 0;
-  let spTotal = 0;
-  let spPreTransition = 0;
-  let spPostTransition = 0;
-  if (cfg.includeSeverance) {
-    spEligible = cfg.serviceYears >= 2;
-    if (spEligible) {
-      spMonthlyUsed = Math.min(amw, STATUTORY_SP_MONTHLY_CAP);
-      const uncapped = spMonthlyUsed * STATUTORY_SP_RATE * cfg.serviceYears;
-      spTotal = Math.min(STATUTORY_SP_TOTAL_CAP, uncapped);
-      const preRatio = cfg.serviceYears > 0 ? Math.min(1, cfg.preTransitionYears / cfg.serviceYears) : 0;
-      spPreTransition = spTotal * preRatio;
-      spPostTransition = spTotal - spPreTransition;
-    }
-  }
-
-  const totalPayout = pilnSigned + alPayout + spTotal;
-
+  // Monthly-rated employees electing the average wage for the post-transition part.
+  // The statutory cap consumes post-transition accrual first.
+  const spEligible = cfg.includeSeverance && cfg.serviceYears >= 2;
+  const cap = STATUTORY_SP_TOTAL_CAP * 100;
+  const wage = Math.min(monthlyNumerator, STATUTORY_SP_MONTHLY_CAP * monthlyDenominator);
+  const preYears = Math.round(cfg.preTransitionYears * 10);
+  const postYears = Math.round(cfg.serviceYears * 10) - preYears;
+  const pre = spEligible && preYears > 0 ? Math.min(cap,
+    cents(Math.min(cfg.preMonthly, STATUTORY_SP_MONTHLY_CAP) * preYears, 15)) : 0;
+  const post = spEligible ? Math.min(cap - pre, cents(wage * postYears, 15 * monthlyDenominator)) : 0;
   return {
-    config: cfg,
-    grossWages: round2(grossWages),
-    netWages: round2(netWages),
-    netDays,
-    adw: round2(adw),
-    amw: round2(amw),
-    pilnMagnitude: round2(pilnMagnitude),
-    pilnSigned: round2(pilnSigned),
-    alPayout: round2(alPayout),
-    proRataAlWarning,
-    sevenThirteenUplift: round2(sevenThirteenUplift),
-    spEligible,
-    spMonthlyUsed: round2(spMonthlyUsed),
-    spTotal: round2(spTotal),
-    spPreTransition: round2(spPreTransition),
-    spPostTransition: round2(spPostTransition),
-    totalPayout: round2(totalPayout)
+    config: cfg, grossWages, netWages, netDays,
+    adw: cents(netWages, netDays) / 100,
+    amw: cents(monthlyNumerator, monthlyDenominator) / 100,
+    pilnMagnitude: Math.abs(piln) / 100, pilnSigned: piln / 100, alPayout: annual / 100,
+    proRataAlWarning: cfg.periodMode === 'custom' && cfg.periodDays <= 92,
+    sevenThirteenUplift: cfg.periodMode === 'custom' ? 0 : (piln + annual - baseline) / 100,
+    spEligible, spMonthlyUsed: spEligible ? cents(wage, monthlyDenominator) / 100 : 0,
+    spTotal: (pre + post) / 100, spPreTransition: pre / 100, spPostTransition: post / 100,
+    totalPayout: (piln + annual + pre + post) / 100
   };
 }
 
@@ -1226,7 +1230,7 @@ if (typeof module !== 'undefined') {
     STATUTORY_SP_MONTHLY_CAP,
     STATUTORY_SP_TOTAL_CAP,
     STATUTORY_SP_RATE,
-    PRO_RATA_AL_MIN_DAYS,
+    LAW_META,
     normalizeConfig,
     calculateFinalPay,
     statutoryAnnualLeaveDays
@@ -1263,6 +1267,8 @@ const DEFAULT_STATE = Object.freeze({
   preTransitionYears: 1
 });
 
+let savedValue = null;
+let storageProblem = '';
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
@@ -1295,7 +1301,7 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
+    const raw = savedValue = localStorage.getItem(stateKey);
     if (!raw) return normalizeConfig(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
@@ -1305,13 +1311,31 @@ function loadState() {
   }
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private browsing restrictions cleanly.
-  }
+function warnStorage(key) {
+  storageProblem = key;
+  el('storageWarning').hidden = false;
+  el('storageWarning').textContent = messages[currentLang()][key];
 }
+
+function saveState() {
+  const next = JSON.stringify(state);
+  const save = () => {
+    try {
+      if (storageProblem === 'conflict' || localStorage.getItem(stateKey) !== savedValue) {
+        warnStorage('conflict');
+        return;
+      }
+      localStorage.setItem(stateKey, next);
+      savedValue = next;
+    } catch { warnStorage('noSave'); }
+  };
+  if (navigator.locks) navigator.locks.request(stateKey, save).catch(() => warnStorage('noSave'));
+  else save();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === stateKey || event.key === null) warnStorage('conflict');
+});
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
@@ -1424,77 +1448,24 @@ if (shareBtn) {
   };
 }
 
+function payer(t, total) {
+  return total < 0 ? t.employee : total > 0 ? t.employer : t.even;
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
   const res = calculateFinalPay(state);
   state = res.config;
 
-  // Hero output
-  el('totalPayoutValue').textContent = fmtHKD(res.totalPayout, 2);
-  el('adwInline').textContent = t.adwInline
-    .replace('{adw}', fmtMoney(res.adw, 2))
-    .replace('{amw}', fmtMoney(res.amw, 2));
-
-  el('heroAdw').textContent = fmtHKD(res.adw, 2);
-  el('heroPiln').textContent = state.noticeMode === 'none'
-    ? 'HK$0.00'
-    : fmtSignedHKD(res.pilnSigned, 2);
-  el('heroAl').textContent = fmtHKD(res.alPayout, 2);
-
-  const spCell = el('heroSpCell');
-  spCell.hidden = !state.includeSeverance;
-  if (state.includeSeverance) {
-    el('heroSp').textContent = fmtHKD(res.spTotal, 2);
-  }
-
-  // Status pill & insight banner
-  const pill = el('statusPill');
-  const banner = el('trapBanner');
-  if (res.proRataAlWarning) {
-    pill.dataset.status = 'warn';
-    pill.textContent = t.statusPillShortService;
-    banner.dataset.tone = 'warn';
-    banner.textContent = t.trapShortAl;
-  } else if (res.totalPayout < -0.005) {
-    pill.dataset.status = 'negative';
-    pill.textContent = t.statusPillStandard;
-    banner.dataset.tone = state.periodMode === 'custom' ? 'neutral' : 'uplift';
-    banner.textContent = state.periodMode === 'custom'
-      ? t.trapCustom.replace('{days}', String(res.netDays))
-      : res.sevenThirteenUplift > 0.01
-        ? t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2))
-        : t.trapBaseMatch;
-  } else if (res.sevenThirteenUplift > 0.01) {
-    pill.dataset.status = 'uplift';
-    pill.textContent = t.statusPillUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 0));
-    banner.dataset.tone = 'uplift';
-    banner.textContent = t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2));
-  } else {
-    pill.dataset.status = 'uplift';
-    pill.textContent = t.statusPillStandard;
-    banner.dataset.tone = 'neutral';
-    banner.textContent = state.periodMode === 'custom'
-      ? t.trapCustom.replace('{days}', String(res.netDays))
-      : t.trapBaseMatch;
-  }
-
-  // Period mode panels
-  const isCustom = state.periodMode === 'custom';
-  el('standardWageGrid').hidden = isCustom;
-  el('customWageGrid').hidden = !isCustom;
-  el('grossEquiv').textContent = t.grossEquiv.replace('{total}', fmtMoney(res.grossWages, 0));
-
-  // Severance panel
-  const spGrid = el('spGrid');
-  spGrid.hidden = !state.includeSeverance;
-  if (state.includeSeverance) {
-    el('spNote').textContent = res.spEligible
-      ? t.spSplitNote
-        .replace('{post}', fmtMoney(res.spPostTransition, 0))
-        .replace('{pre}', fmtMoney(res.spPreTransition, 0))
-      : t.spIneligible;
-  }
+  const custom = state.periodMode === 'custom';
+  el('standardWageGrid').hidden = custom;
+  el('customWageGrid').hidden = !custom;
+  el('spGrid').hidden = !state.includeSeverance;
+  el('preField').hidden = !(state.serviceYears >= 2 && state.preTransitionYears > 0);
+  el('heroSpCell').hidden = !state.includeSeverance;
+  el('expiry').hidden = new Date().getTime() < Date.parse(LAW_META.reviewDue + 'T23:59:59.999+08:00') + 1;
+  if (storageProblem) warnStorage(storageProblem);
 
   // Segmented active states
   for (const btn of document.querySelectorAll('[data-period]')) {
@@ -1526,11 +1497,72 @@ function render() {
   syncNum('alDays', state.alDays);
   syncNum('serviceYears', state.serviceYears);
   syncNum('preTransitionYears', state.preTransitionYears);
+  syncNum('preMonthly', state.preMonthly);
 
-  el('noticeLength').step = state.noticeUnit === 'months' ? '0.5' : '1';
+  el('noticeLength').step = state.noticeUnit === 'months' ? '0.1' : '1';
+  el('noticeLength').max = state.noticeUnit === 'months' ? '12' : '365';
+  el('disregardedDays').max = String(Math.max(0, state.periodDays - 1));
+  el('preTransitionYears').max = String(state.serviceYears);
+  el('disregardedPay').max = String(state.disregardedDays ? (custom
+    ? state.customTotalWages : state.baseMonthly * 12 + Number(state.variablePay)) : 0);
+  const noticeStep = state.noticeUnit === 'months' ? '0.5' : '1';
+  for (const [id, prefix] of [['noticeDown', '−'], ['noticeUp', '+']]) {
+    el(id).textContent = prefix + noticeStep;
+    el(id).setAttribute('aria-label', prefix + noticeStep);
+  }
   el('noticeLength').disabled = state.noticeMode === 'none';
   el('noticeDown').disabled = state.noticeMode === 'none';
   el('noticeUp').disabled = state.noticeMode === 'none';
+
+  const pill = el('statusPill');
+  const banner = el('trapBanner');
+  const bad = res.error && el(res.error === 'periodDays' ? 'customDays' : res.error);
+  el('copySummary').disabled = Boolean(bad);
+  const previous = document.querySelector('input[aria-invalid]');
+  if (previous) {
+    previous.removeAttribute('aria-invalid');
+    previous.removeAttribute('aria-describedby');
+  }
+  const error = el('fieldError') || document.createElement('small');
+  if (bad) {
+    const message = (t[res.error] || t.invalid).replace('{max}', bad.max)
+      .replace('{min}', bad.min).replace('{step}', bad.step);
+    error.id = 'fieldError';
+    error.className = 'field-error';
+    error.setAttribute('role', 'alert');
+    error.textContent = message;
+    bad.closest('.field').append(error);
+    bad.setAttribute('aria-invalid', 'true');
+    bad.setAttribute('aria-describedby', error.id);
+    for (const id of ['totalPayoutValue', 'adwInline', 'heroAdw', 'heroPiln', 'heroAl', 'heroSp',
+      'grossEquiv', 'spNote', 'bdNetWages', 'bdNetDays', 'bdAdw', 'bdAmw', 'leaveValue', 'effective']) {
+      el(id).textContent = '—';
+    }
+    pill.dataset.status = banner.dataset.tone = 'warn';
+    pill.textContent = t.paused;
+    banner.textContent = message;
+    return;
+  }
+  error.remove();
+  el('totalPayoutValue').textContent = fmtHKD(res.totalPayout);
+  el('adwInline').textContent = t.adwInline.replace('{adw}', fmtMoney(res.adw))
+    .replace('{amw}', fmtMoney(res.amw));
+  el('heroAdw').textContent = fmtHKD(res.adw);
+  el('heroPiln').textContent = fmtSignedHKD(res.pilnSigned);
+  el('heroAl').textContent = el('leaveValue').textContent = fmtHKD(res.alPayout);
+  el('heroSp').textContent = fmtHKD(res.spTotal);
+  el('effective').textContent = t.daysLeft.replace('{days}', res.netDays);
+  el('grossEquiv').textContent = t.grossEquiv.replace('{total}', fmtMoney(res.grossWages, 0));
+  pill.textContent = payer(t, res.totalPayout);
+  pill.dataset.status = res.totalPayout < 0 ? 'negative' : 'uplift';
+  const diff = res.sevenThirteenUplift;
+  banner.dataset.tone = res.proRataAlWarning || res.netDays === 1 ? 'warn' : diff > 0 ? 'uplift' : 'neutral';
+  banner.textContent = res.netDays === 1 ? t.singleDay : res.proRataAlWarning ? t.trapShortAl :
+    custom ? t.trapCustom.replace('{days}', res.netDays) :
+    (diff < 0 ? t.less : diff > 0 ? t.trapUplift : t.trapBaseMatch).replace('{diff}', fmtMoney(diff));
+  el('spNote').textContent = res.spEligible
+    ? t.spSplitNote.replace('{post}', fmtMoney(res.spPostTransition)).replace('{pre}', fmtMoney(res.spPreTransition))
+    : t.spIneligible;
 
   // Audit breakdown
   el('bdNetWages').textContent = fmtHKD(res.netWages, 0);
@@ -1541,12 +1573,16 @@ function render() {
 
 function patchState(patch) {
   state = normalizeConfig({ ...state, ...patch });
+  // Persist only the validated state shape, including incomplete edits.
   saveState();
   render();
 }
 
 for (const btn of document.querySelectorAll('[data-period]')) {
-  btn.onclick = () => patchState({ periodMode: btn.dataset.period });
+  btn.onclick = () => patchState({
+    periodMode: btn.dataset.period,
+    periodDays: btn.dataset.period === 'custom' ? state.customPeriodDays : Number(btn.dataset.period)
+  });
 }
 
 for (const btn of document.querySelectorAll('[data-notice-mode]')) {
@@ -1567,13 +1603,9 @@ for (const btn of document.querySelectorAll('[data-sp-mode]')) {
 
 function bindStepper(inputId, downId, upId, key, delta, min = 0) {
   const input = el(inputId);
-  el(downId).onclick = () => patchState({ [key]: Math.max(min, state[key] - delta) });
-  el(upId).onclick = () => patchState({ [key]: state[key] + delta });
-  input.oninput = () => {
-    const v = Number(input.value);
-    if (Number.isFinite(v) && v >= min) patchState({ [key]: v });
-  };
-  input.onblur = () => { input.value = String(state[key]); };
+  el(downId).onclick = () => patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
+  el(upId).onclick = () => patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
+  input.oninput = () => patchState({ [key]: input.value });
 }
 
 bindStepper('baseMonthly', 'baseDown', 'baseUp', 'baseMonthly', 1000, 0);
@@ -1589,21 +1621,19 @@ bindStepper('preTransitionYears', 'preYearsDown', 'preYearsUp', 'preTransitionYe
 // Notice length stepper uses dynamic step (0.5m vs 1d)
 el('noticeDown').onclick = () => {
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
-  patchState({ noticeLength: Math.max(0, state.noticeLength - step) });
+  patchState({ noticeLength: Math.max(0, Math.round((state.noticeLength - step) * 10) / 10) });
 };
 el('noticeUp').onclick = () => {
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
-  patchState({ noticeLength: state.noticeLength + step });
+  patchState({ noticeLength: Math.round((Number(state.noticeLength) + step) * 10) / 10 });
 };
-el('noticeLength').oninput = () => {
-  const v = Number(el('noticeLength').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ noticeLength: v });
-};
-el('noticeLength').onblur = () => { el('noticeLength').value = String(state.noticeLength); };
+el('noticeLength').oninput = () => patchState({ noticeLength: el('noticeLength').value });
+el('preMonthly').oninput = () => patchState({ preMonthly: el('preMonthly').value });
 
 el('copySummary').onclick = async () => {
   const t = messages[currentLang()];
   const res = calculateFinalPay(state);
+  if (res.error) return;
   const pilnStr = state.noticeMode === 'none' ? 'HK$0.00' : fmtSignedHKD(res.pilnSigned, 2);
   const spLine = state.includeSeverance
     ? `\n${t.heroSpLabel}: HK$${fmtMoney(res.spTotal, 2)}`
@@ -1617,7 +1647,8 @@ el('copySummary').onclick = async () => {
     .replace('{alDays}', String(state.alDays))
     .replace('{alPay}', fmtMoney(res.alPayout, 2))
     .replace('{spLine}', spLine)
-    .replace('{total}', fmtMoney(res.totalPayout, 2));
+    .replace('{total}', fmtHKD(res.totalPayout))
+    .replace('{payer}', payer(t, res.totalPayout)) + '\n' + t.disclaimerShort;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);

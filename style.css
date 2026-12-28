@@ -413,6 +413,11 @@ button:active { filter: brightness(0.92) }
 }
 
 @media (max-width: 600px) {
+  :root { --top-gap: 10px }
+  .topbar { flex-wrap: nowrap }
+  .title-row { gap: 4px }
+  .title-row strong { font-size: .94rem }
+  .region-badge { padding: 2px 4px }
   .seg-row-3 { grid-template-columns: 1fr }
   .seg-row-2 { grid-template-columns: 1fr }
   .num-grid { grid-template-columns: 1fr }
@@ -530,3 +535,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+.field, .foot-cell, .bd-cell { grid-template-columns: minmax(0, 1fr); min-width: 0 }
+.num, #totalPayoutValue, .field, .status-pill { overflow-wrap: anywhere; min-width: 0 }
+input[aria-invalid="true"] { outline: 2px solid var(--danger) }
+.field-error, #storageWarning { color: var(--danger); font-weight: 600 }
+#preMonthly { width: 100%; min-height: 44px; padding: 8px; font-size: 1rem }
+#copySummary:disabled { opacity: .5; cursor: not-allowed }
+#expiry { background: #fff2bc; color: #614908 }

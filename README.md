@@ -3,16 +3,20 @@
 An offline-first Hong Kong Employment Ordinance (Cap. 57) calculator for **713 12-Month Average Daily Wage (ADW)**, **Payment in Lieu of Notice (PILN)**, **Untaken Annual Leave Payout**, and optional **Statutory Severance / Long Service Payment (SP/LSP)** with May 1, 2025 MPF offsetting abolition awareness.
 
 - **Applicable Region**: Hong Kong (`HK`, `data-region="HK"`, Class A region-specific tool)
-- **Live Site (pending GH Publisher)**: `https://peterkuo.github.io/hk-severance-pay/`
+- **Live Site**: `https://peterkuo.github.io/hk-severance-pay/`
 - **Directory**: `https://peterkuo.github.io/webApps/`
 
 ## Features
 
 - **713 ADW & AMW Engine**: Computes `(Total 12m Wages − Disregarded Wages) ÷ (Period Days − Disregarded Days)` for standard 365-day, leap 366-day, or custom `<12 months` lookback windows.
-- **Base-Only vs. 713 Comparison**: Highlights how much extra statutory pay is protected when commissions, allowances, overtime, and disregarded periods are included under Ordinance 713.
+- **Base-Only vs. 713 Comparison**: Shows the signed difference when commissions, allowances, overtime, and disregarded periods are included under Ordinance 713.
 - **Payment in Lieu of Notice (PILN)**: Supports employer-paid (`+`), notice-served (`0`), or employee-paid (`−`) modes, using **713 AMW** when notice is expressed in months and **713 ADW** when expressed in days.
-- **Untaken Annual Leave & Optional Severance / LSP**: Calculates untaken annual leave payout (`ADW × days`, with <90-day 3-month rule reminder) and optional statutory SP/LSP (`min(AMW, HK$22,500) × 2/3 × years`, capped at `HK$390,000`, showing post-1 May 2025 non-offsettable cash portion).
-- **100% Local & Offline**: Runs entirely in your browser with zero external CDNs and zero uploads. Supports single-file `offline.html` download (`Ctrl+S` / `⌘S`).
+- **Untaken Annual Leave & Optional Severance / LSP**: Calculates untaken annual leave payout (`ADW × days`, check three calendar months for pro-rata leave) and optional statutory SP/LSP (`min(AMW, HK$22,500) × 2/3 × years`, capped at `HK$390,000`, using a separate pre-transition wage, with any excess deducted from the post-transition part first).
+- **100% Local & Offline**: Runs entirely in your browser with no external CDNs or wage uploads. Supports single-file `offline.html` download (`Ctrl+S` / `⌘S`).
+
+## Calculation limits
+
+This model assumes monthly-rated employees, whole HKD wage inputs, and the same reference period for the selected benefits. For shorter or adjusted periods the monthly figure is a proportional estimate. Use normally paid days for daily notice. Disregarding the entire period or entering inconsistent wages pauses all outputs including copy. Each payable component rounds half up to cents before summing. The estimate excludes offsets and does not establish eligibility. Check termination dates, the three-month leave condition and the separate SP/LSP criteria with the [Labour Department](https://www.labour.gov.hk/tc/faq/cap57d_whole.htm).
 
 ## Languages
 

@@ -7,7 +7,11 @@
 const STATUTORY_SP_MONTHLY_CAP = 22500;
 const STATUTORY_SP_TOTAL_CAP = 390000;
 const STATUTORY_SP_RATE = 2 / 3;
-const PRO_RATA_AL_MIN_DAYS = 90; // ~3 months continuous service in leave year
+const LAW_META = Object.freeze({
+  region: 'HK', taxYear: 2026, effectiveFrom: '2025-05-01', reviewDue: '2026-12-31',
+  authority: 'Hong Kong Labour Department',
+  officialUrl: 'https://www.labour.gov.hk/tc/labour/avgMonthSalaryCalculator.htm'
+});
 
 function clamp(n, min, max, fallback) {
   const num = Number(n);
@@ -15,58 +19,52 @@ function clamp(n, min, max, fallback) {
   return Math.min(max, Math.max(min, num));
 }
 
-function round2(n) {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
+// Prices are entered in whole HKD. Round each payable item once, to cents,
+// using half-up on the magnitude. This is an estimate, not a statutory rounding rule.
+function cents(numerator, denominator) {
+  return Math.floor((numerator * 100 + denominator / 2) / denominator);
 }
 
 function normalizeConfig(raw = {}) {
-  const periodMode = ['365', '366', 'custom'].includes(raw.periodMode) ? raw.periodMode : '365';
-  const periodDays = periodMode === '365' ? 365
-    : periodMode === '366' ? 366
-      : Math.round(clamp(raw.periodDays, 1, 366, 180));
-
-  const baseMonthly = Math.round(clamp(raw.baseMonthly, 0, 2000000, 22000));
-  const variablePay = Math.round(clamp(raw.variablePay, 0, 20000000, 36000));
-  const customTotalWages = Math.round(clamp(raw.customTotalWages, 0, 20000000, 150000));
-
-  const maxDisregardedDays = Math.max(0, periodDays - 1);
-  const disregardedDays = Math.round(clamp(raw.disregardedDays, 0, maxDisregardedDays, 0));
-
-  const grossTotalRaw = periodMode === 'custom'
-    ? customTotalWages
-    : baseMonthly * 12 + variablePay;
-
-  const disregardedPay = Math.round(clamp(raw.disregardedPay, 0, grossTotalRaw, 0));
-
-  const noticeMode = ['receive', 'none', 'pay'].includes(raw.noticeMode) ? raw.noticeMode : 'receive';
-  const noticeUnit = ['months', 'days'].includes(raw.noticeUnit) ? raw.noticeUnit : 'months';
-  const noticeLength = noticeUnit === 'months'
-    ? Math.round(clamp(raw.noticeLength, 0, 12, 1) * 10) / 10
-    : Math.round(clamp(raw.noticeLength, 0, 365, 7));
-
-  const alDays = Math.round(clamp(raw.alDays, 0, 120, 5) * 10) / 10;
-
-  const includeSeverance = Boolean(raw.includeSeverance);
-  const serviceYears = Math.round(clamp(raw.serviceYears, 0, 60, 3) * 10) / 10;
-  const preTransitionYears = Math.round(clamp(raw.preTransitionYears, 0, serviceYears, 0) * 10) / 10;
-
-  return {
-    schemaVersion: 1,
-    periodMode,
-    periodDays,
-    baseMonthly,
-    variablePay,
-    customTotalWages,
-    disregardedDays,
-    disregardedPay,
-    noticeMode,
-    noticeUnit,
-    noticeLength,
-    alDays,
-    includeSeverance,
-    serviceYears,
-    preTransitionYears
+  const cfg = {
+    schemaVersion: 1, periodMode: '365', periodDays: 180, customPeriodDays: 180,
+    baseMonthly: 22000, variablePay: 36000, customTotalWages: 150000,
+    disregardedDays: 0, disregardedPay: 0, noticeMode: 'receive',
+    noticeUnit: 'months', noticeLength: 1, alDays: 5,
+    includeSeverance: false, serviceYears: 3, preTransitionYears: 0, preMonthly: ''
   };
+  for (const key of Object.keys(cfg)) {
+    if (typeof cfg[key] !== 'number' && key !== 'preMonthly') continue;
+    if (key === 'schemaVersion' || raw[key] === undefined) continue;
+    const value = raw[key];
+    cfg[key] = (typeof value === 'number' || typeof value === 'string' && value.trim()) &&
+      Number.isFinite(Number(value)) ? Number(value) : '';
+  }
+  if (['365', '366', 'custom'].includes(raw.periodMode)) cfg.periodMode = raw.periodMode;
+  if (cfg.periodMode === 'custom') cfg.customPeriodDays = cfg.periodDays;
+  else cfg.periodDays = Number(cfg.periodMode);
+  if (['receive', 'none', 'pay'].includes(raw.noticeMode)) cfg.noticeMode = raw.noticeMode;
+  if (raw.noticeUnit === 'days') cfg.noticeUnit = 'days';
+  cfg.includeSeverance = raw.includeSeverance === true;
+  return cfg;
+}
+
+function invalidField(c, gross) {
+  const ranges = c.periodMode === 'custom'
+    ? [['periodDays', 366, 1, 1], ['customTotalWages', 20000000]]
+    : [['baseMonthly', 2000000], ['variablePay', 20000000]];
+  ranges.push(['disregardedDays', c.periodDays - 1], ['disregardedPay', c.disregardedDays ? gross : 0]);
+  if (c.noticeMode !== 'none') ranges.push(c.noticeUnit === 'days'
+    ? ['noticeLength', 365] : ['noticeLength', 12, 10]);
+  ranges.push(['alDays', 120, 10]);
+  if (c.includeSeverance) {
+    ranges.push(['serviceYears', 60, 10], ['preTransitionYears', c.serviceYears, 10]);
+    if (c.serviceYears >= 2 && c.preTransitionYears > 0) ranges.push(['preMonthly', 2000000, 1, 1]);
+  }
+  for (const [key, max, scale = 1, min = 0] of ranges) {
+    if (!Number.isFinite(c[key]) || c[key] < min || c[key] > max || !Number.isInteger(c[key] * scale)) return key;
+  }
+  return null;
 }
 
 function calculateFinalPay(raw = {}) {
@@ -75,88 +73,46 @@ function calculateFinalPay(raw = {}) {
     ? cfg.customTotalWages
     : cfg.baseMonthly * 12 + cfg.variablePay;
 
-  const netWages = Math.max(0, grossWages - cfg.disregardedPay);
-  const netDays = Math.max(1, cfg.periodDays - cfg.disregardedDays);
+  const error = invalidField(cfg, grossWages);
+  if (error) return { config: cfg, error };
 
-  // 713 Average Daily Wage (ADW)
-  const adw = netWages / netDays;
-
-  // 713 Average Monthly Wage (AMW):
-  // For a 12-month period with 0 disregarded days, AMW = netWages / 12 exactly.
-  // When disregarded days exist or period < 12m, AMW = netWages / (netDays / (stdDaysPerMonth))
-  // where stdDaysPerMonth = (periodMode === '366' ? 366 : 365) / 12.
+  const netWages = grossWages - cfg.disregardedPay;
+  const netDays = cfg.periodDays - cfg.disregardedDays;
   const refYearDays = cfg.periodMode === '366' ? 366 : 365;
-  const effectiveMonths = netDays / (refYearDays / 12);
-  const amw = netWages / effectiveMonths;
+  // Monthly equivalent for shorter or adjusted periods is an estimate.
+  const monthlyNumerator = netWages * refYearDays;
+  const monthlyDenominator = netDays * 12;
+  const sign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
+  const months = cfg.noticeUnit === 'months';
+  const length = months ? Math.round(cfg.noticeLength * 10) : cfg.noticeLength;
+  const leave = Math.round(cfg.alDays * 10);
+  const piln = sign * (months ? cents(monthlyNumerator * length, monthlyDenominator * 10)
+    : cents(netWages * length, netDays));
+  const annual = cents(netWages * leave, netDays * 10);
+  const baseAnnual = cfg.baseMonthly * 12;
+  const baseline = sign * (months ? cents(cfg.baseMonthly * length, 10)
+    : cents(baseAnnual * length, cfg.periodDays)) + cents(baseAnnual * leave, cfg.periodDays * 10);
 
-  // Payment in Lieu of Notice (PILN)
-  const pilnMagnitude = cfg.noticeMode === 'none'
-    ? 0
-    : cfg.noticeUnit === 'months'
-      ? amw * cfg.noticeLength
-      : adw * cfg.noticeLength;
-  const pilnSign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
-  const pilnSigned = pilnSign * pilnMagnitude;
-
-  // Untaken Annual Leave Payout
-  const alPayout = adw * cfg.alDays;
-  const proRataAlWarning = cfg.periodMode === 'custom' && cfg.periodDays < PRO_RATA_AL_MIN_DAYS;
-
-  // Base-only baseline comparison (to illustrate 713 protection vs naive base-salary-only payout)
-  let baseOnlyAl = 0;
-  let baseOnlyPilnSigned = 0;
-  if (cfg.periodMode !== 'custom') {
-    const baseDaily = (cfg.baseMonthly * 12) / cfg.periodDays;
-    baseOnlyAl = baseDaily * cfg.alDays;
-    const basePilnMag = cfg.noticeMode === 'none'
-      ? 0
-      : cfg.noticeUnit === 'months'
-        ? cfg.baseMonthly * cfg.noticeLength
-        : baseDaily * cfg.noticeLength;
-    baseOnlyPilnSigned = pilnSign * basePilnMag;
-  }
-  const sevenThirteenUplift = cfg.periodMode === 'custom'
-    ? 0
-    : (pilnSigned + alPayout) - (baseOnlyPilnSigned + baseOnlyAl);
-
-  // Optional Statutory Severance / Long Service Payment (EO s.31G & 1 May 2025 MPF Offsetting Abolition)
-  let spEligible = false;
-  let spMonthlyUsed = 0;
-  let spTotal = 0;
-  let spPreTransition = 0;
-  let spPostTransition = 0;
-  if (cfg.includeSeverance) {
-    spEligible = cfg.serviceYears >= 2;
-    if (spEligible) {
-      spMonthlyUsed = Math.min(amw, STATUTORY_SP_MONTHLY_CAP);
-      const uncapped = spMonthlyUsed * STATUTORY_SP_RATE * cfg.serviceYears;
-      spTotal = Math.min(STATUTORY_SP_TOTAL_CAP, uncapped);
-      const preRatio = cfg.serviceYears > 0 ? Math.min(1, cfg.preTransitionYears / cfg.serviceYears) : 0;
-      spPreTransition = spTotal * preRatio;
-      spPostTransition = spTotal - spPreTransition;
-    }
-  }
-
-  const totalPayout = pilnSigned + alPayout + spTotal;
-
+  // Monthly-rated employees electing the average wage for the post-transition part.
+  // The statutory cap consumes post-transition accrual first.
+  const spEligible = cfg.includeSeverance && cfg.serviceYears >= 2;
+  const cap = STATUTORY_SP_TOTAL_CAP * 100;
+  const wage = Math.min(monthlyNumerator, STATUTORY_SP_MONTHLY_CAP * monthlyDenominator);
+  const preYears = Math.round(cfg.preTransitionYears * 10);
+  const postYears = Math.round(cfg.serviceYears * 10) - preYears;
+  const pre = spEligible && preYears > 0 ? Math.min(cap,
+    cents(Math.min(cfg.preMonthly, STATUTORY_SP_MONTHLY_CAP) * preYears, 15)) : 0;
+  const post = spEligible ? Math.min(cap - pre, cents(wage * postYears, 15 * monthlyDenominator)) : 0;
   return {
-    config: cfg,
-    grossWages: round2(grossWages),
-    netWages: round2(netWages),
-    netDays,
-    adw: round2(adw),
-    amw: round2(amw),
-    pilnMagnitude: round2(pilnMagnitude),
-    pilnSigned: round2(pilnSigned),
-    alPayout: round2(alPayout),
-    proRataAlWarning,
-    sevenThirteenUplift: round2(sevenThirteenUplift),
-    spEligible,
-    spMonthlyUsed: round2(spMonthlyUsed),
-    spTotal: round2(spTotal),
-    spPreTransition: round2(spPreTransition),
-    spPostTransition: round2(spPostTransition),
-    totalPayout: round2(totalPayout)
+    config: cfg, grossWages, netWages, netDays,
+    adw: cents(netWages, netDays) / 100,
+    amw: cents(monthlyNumerator, monthlyDenominator) / 100,
+    pilnMagnitude: Math.abs(piln) / 100, pilnSigned: piln / 100, alPayout: annual / 100,
+    proRataAlWarning: cfg.periodMode === 'custom' && cfg.periodDays <= 92,
+    sevenThirteenUplift: cfg.periodMode === 'custom' ? 0 : (piln + annual - baseline) / 100,
+    spEligible, spMonthlyUsed: spEligible ? cents(wage, monthlyDenominator) / 100 : 0,
+    spTotal: (pre + post) / 100, spPreTransition: pre / 100, spPostTransition: post / 100,
+    totalPayout: (piln + annual + pre + post) / 100
   };
 }
 
@@ -173,7 +129,7 @@ if (typeof module !== 'undefined') {
     STATUTORY_SP_MONTHLY_CAP,
     STATUTORY_SP_TOTAL_CAP,
     STATUTORY_SP_RATE,
-    PRO_RATA_AL_MIN_DAYS,
+    LAW_META,
     normalizeConfig,
     calculateFinalPay,
     statutoryAnnualLeaveDays

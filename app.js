@@ -27,6 +27,8 @@ const DEFAULT_STATE = Object.freeze({
   preTransitionYears: 1
 });
 
+let savedValue = null;
+let storageProblem = '';
 let state = loadState();
 let lastUndoSnapshot = null;
 let toastTimer = 0;
@@ -59,7 +61,7 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(stateKey);
+    const raw = savedValue = localStorage.getItem(stateKey);
     if (!raw) return normalizeConfig(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
@@ -69,13 +71,31 @@ function loadState() {
   }
 }
 
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private browsing restrictions cleanly.
-  }
+function warnStorage(key) {
+  storageProblem = key;
+  el('storageWarning').hidden = false;
+  el('storageWarning').textContent = messages[currentLang()][key];
 }
+
+function saveState() {
+  const next = JSON.stringify(state);
+  const save = () => {
+    try {
+      if (storageProblem === 'conflict' || localStorage.getItem(stateKey) !== savedValue) {
+        warnStorage('conflict');
+        return;
+      }
+      localStorage.setItem(stateKey, next);
+      savedValue = next;
+    } catch { warnStorage('noSave'); }
+  };
+  if (navigator.locks) navigator.locks.request(stateKey, save).catch(() => warnStorage('noSave'));
+  else save();
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === stateKey || event.key === null) warnStorage('conflict');
+});
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
@@ -188,77 +208,24 @@ if (shareBtn) {
   };
 }
 
+function payer(t, total) {
+  return total < 0 ? t.employee : total > 0 ? t.employer : t.even;
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
   const res = calculateFinalPay(state);
   state = res.config;
 
-  // Hero output
-  el('totalPayoutValue').textContent = fmtHKD(res.totalPayout, 2);
-  el('adwInline').textContent = t.adwInline
-    .replace('{adw}', fmtMoney(res.adw, 2))
-    .replace('{amw}', fmtMoney(res.amw, 2));
-
-  el('heroAdw').textContent = fmtHKD(res.adw, 2);
-  el('heroPiln').textContent = state.noticeMode === 'none'
-    ? 'HK$0.00'
-    : fmtSignedHKD(res.pilnSigned, 2);
-  el('heroAl').textContent = fmtHKD(res.alPayout, 2);
-
-  const spCell = el('heroSpCell');
-  spCell.hidden = !state.includeSeverance;
-  if (state.includeSeverance) {
-    el('heroSp').textContent = fmtHKD(res.spTotal, 2);
-  }
-
-  // Status pill & insight banner
-  const pill = el('statusPill');
-  const banner = el('trapBanner');
-  if (res.proRataAlWarning) {
-    pill.dataset.status = 'warn';
-    pill.textContent = t.statusPillShortService;
-    banner.dataset.tone = 'warn';
-    banner.textContent = t.trapShortAl;
-  } else if (res.totalPayout < -0.005) {
-    pill.dataset.status = 'negative';
-    pill.textContent = t.statusPillStandard;
-    banner.dataset.tone = state.periodMode === 'custom' ? 'neutral' : 'uplift';
-    banner.textContent = state.periodMode === 'custom'
-      ? t.trapCustom.replace('{days}', String(res.netDays))
-      : res.sevenThirteenUplift > 0.01
-        ? t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2))
-        : t.trapBaseMatch;
-  } else if (res.sevenThirteenUplift > 0.01) {
-    pill.dataset.status = 'uplift';
-    pill.textContent = t.statusPillUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 0));
-    banner.dataset.tone = 'uplift';
-    banner.textContent = t.trapUplift.replace('{diff}', fmtMoney(res.sevenThirteenUplift, 2));
-  } else {
-    pill.dataset.status = 'uplift';
-    pill.textContent = t.statusPillStandard;
-    banner.dataset.tone = 'neutral';
-    banner.textContent = state.periodMode === 'custom'
-      ? t.trapCustom.replace('{days}', String(res.netDays))
-      : t.trapBaseMatch;
-  }
-
-  // Period mode panels
-  const isCustom = state.periodMode === 'custom';
-  el('standardWageGrid').hidden = isCustom;
-  el('customWageGrid').hidden = !isCustom;
-  el('grossEquiv').textContent = t.grossEquiv.replace('{total}', fmtMoney(res.grossWages, 0));
-
-  // Severance panel
-  const spGrid = el('spGrid');
-  spGrid.hidden = !state.includeSeverance;
-  if (state.includeSeverance) {
-    el('spNote').textContent = res.spEligible
-      ? t.spSplitNote
-        .replace('{post}', fmtMoney(res.spPostTransition, 0))
-        .replace('{pre}', fmtMoney(res.spPreTransition, 0))
-      : t.spIneligible;
-  }
+  const custom = state.periodMode === 'custom';
+  el('standardWageGrid').hidden = custom;
+  el('customWageGrid').hidden = !custom;
+  el('spGrid').hidden = !state.includeSeverance;
+  el('preField').hidden = !(state.serviceYears >= 2 && state.preTransitionYears > 0);
+  el('heroSpCell').hidden = !state.includeSeverance;
+  el('expiry').hidden = new Date().getTime() < Date.parse(LAW_META.reviewDue + 'T23:59:59.999+08:00') + 1;
+  if (storageProblem) warnStorage(storageProblem);
 
   // Segmented active states
   for (const btn of document.querySelectorAll('[data-period]')) {
@@ -290,11 +257,72 @@ function render() {
   syncNum('alDays', state.alDays);
   syncNum('serviceYears', state.serviceYears);
   syncNum('preTransitionYears', state.preTransitionYears);
+  syncNum('preMonthly', state.preMonthly);
 
-  el('noticeLength').step = state.noticeUnit === 'months' ? '0.5' : '1';
+  el('noticeLength').step = state.noticeUnit === 'months' ? '0.1' : '1';
+  el('noticeLength').max = state.noticeUnit === 'months' ? '12' : '365';
+  el('disregardedDays').max = String(Math.max(0, state.periodDays - 1));
+  el('preTransitionYears').max = String(state.serviceYears);
+  el('disregardedPay').max = String(state.disregardedDays ? (custom
+    ? state.customTotalWages : state.baseMonthly * 12 + Number(state.variablePay)) : 0);
+  const noticeStep = state.noticeUnit === 'months' ? '0.5' : '1';
+  for (const [id, prefix] of [['noticeDown', '−'], ['noticeUp', '+']]) {
+    el(id).textContent = prefix + noticeStep;
+    el(id).setAttribute('aria-label', prefix + noticeStep);
+  }
   el('noticeLength').disabled = state.noticeMode === 'none';
   el('noticeDown').disabled = state.noticeMode === 'none';
   el('noticeUp').disabled = state.noticeMode === 'none';
+
+  const pill = el('statusPill');
+  const banner = el('trapBanner');
+  const bad = res.error && el(res.error === 'periodDays' ? 'customDays' : res.error);
+  el('copySummary').disabled = Boolean(bad);
+  const previous = document.querySelector('input[aria-invalid]');
+  if (previous) {
+    previous.removeAttribute('aria-invalid');
+    previous.removeAttribute('aria-describedby');
+  }
+  const error = el('fieldError') || document.createElement('small');
+  if (bad) {
+    const message = (t[res.error] || t.invalid).replace('{max}', bad.max)
+      .replace('{min}', bad.min).replace('{step}', bad.step);
+    error.id = 'fieldError';
+    error.className = 'field-error';
+    error.setAttribute('role', 'alert');
+    error.textContent = message;
+    bad.closest('.field').append(error);
+    bad.setAttribute('aria-invalid', 'true');
+    bad.setAttribute('aria-describedby', error.id);
+    for (const id of ['totalPayoutValue', 'adwInline', 'heroAdw', 'heroPiln', 'heroAl', 'heroSp',
+      'grossEquiv', 'spNote', 'bdNetWages', 'bdNetDays', 'bdAdw', 'bdAmw', 'leaveValue', 'effective']) {
+      el(id).textContent = '—';
+    }
+    pill.dataset.status = banner.dataset.tone = 'warn';
+    pill.textContent = t.paused;
+    banner.textContent = message;
+    return;
+  }
+  error.remove();
+  el('totalPayoutValue').textContent = fmtHKD(res.totalPayout);
+  el('adwInline').textContent = t.adwInline.replace('{adw}', fmtMoney(res.adw))
+    .replace('{amw}', fmtMoney(res.amw));
+  el('heroAdw').textContent = fmtHKD(res.adw);
+  el('heroPiln').textContent = fmtSignedHKD(res.pilnSigned);
+  el('heroAl').textContent = el('leaveValue').textContent = fmtHKD(res.alPayout);
+  el('heroSp').textContent = fmtHKD(res.spTotal);
+  el('effective').textContent = t.daysLeft.replace('{days}', res.netDays);
+  el('grossEquiv').textContent = t.grossEquiv.replace('{total}', fmtMoney(res.grossWages, 0));
+  pill.textContent = payer(t, res.totalPayout);
+  pill.dataset.status = res.totalPayout < 0 ? 'negative' : 'uplift';
+  const diff = res.sevenThirteenUplift;
+  banner.dataset.tone = res.proRataAlWarning || res.netDays === 1 ? 'warn' : diff > 0 ? 'uplift' : 'neutral';
+  banner.textContent = res.netDays === 1 ? t.singleDay : res.proRataAlWarning ? t.trapShortAl :
+    custom ? t.trapCustom.replace('{days}', res.netDays) :
+    (diff < 0 ? t.less : diff > 0 ? t.trapUplift : t.trapBaseMatch).replace('{diff}', fmtMoney(diff));
+  el('spNote').textContent = res.spEligible
+    ? t.spSplitNote.replace('{post}', fmtMoney(res.spPostTransition)).replace('{pre}', fmtMoney(res.spPreTransition))
+    : t.spIneligible;
 
   // Audit breakdown
   el('bdNetWages').textContent = fmtHKD(res.netWages, 0);
@@ -305,12 +333,16 @@ function render() {
 
 function patchState(patch) {
   state = normalizeConfig({ ...state, ...patch });
+  // Persist only the validated state shape, including incomplete edits.
   saveState();
   render();
 }
 
 for (const btn of document.querySelectorAll('[data-period]')) {
-  btn.onclick = () => patchState({ periodMode: btn.dataset.period });
+  btn.onclick = () => patchState({
+    periodMode: btn.dataset.period,
+    periodDays: btn.dataset.period === 'custom' ? state.customPeriodDays : Number(btn.dataset.period)
+  });
 }
 
 for (const btn of document.querySelectorAll('[data-notice-mode]')) {
@@ -331,13 +363,9 @@ for (const btn of document.querySelectorAll('[data-sp-mode]')) {
 
 function bindStepper(inputId, downId, upId, key, delta, min = 0) {
   const input = el(inputId);
-  el(downId).onclick = () => patchState({ [key]: Math.max(min, state[key] - delta) });
-  el(upId).onclick = () => patchState({ [key]: state[key] + delta });
-  input.oninput = () => {
-    const v = Number(input.value);
-    if (Number.isFinite(v) && v >= min) patchState({ [key]: v });
-  };
-  input.onblur = () => { input.value = String(state[key]); };
+  el(downId).onclick = () => patchState({ [key]: Math.max(min, Math.round((state[key] - delta) * 10) / 10) });
+  el(upId).onclick = () => patchState({ [key]: Math.round((Number(state[key]) + delta) * 10) / 10 });
+  input.oninput = () => patchState({ [key]: input.value });
 }
 
 bindStepper('baseMonthly', 'baseDown', 'baseUp', 'baseMonthly', 1000, 0);
@@ -353,21 +381,19 @@ bindStepper('preTransitionYears', 'preYearsDown', 'preYearsUp', 'preTransitionYe
 // Notice length stepper uses dynamic step (0.5m vs 1d)
 el('noticeDown').onclick = () => {
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
-  patchState({ noticeLength: Math.max(0, state.noticeLength - step) });
+  patchState({ noticeLength: Math.max(0, Math.round((state.noticeLength - step) * 10) / 10) });
 };
 el('noticeUp').onclick = () => {
   const step = state.noticeUnit === 'months' ? 0.5 : 1;
-  patchState({ noticeLength: state.noticeLength + step });
+  patchState({ noticeLength: Math.round((Number(state.noticeLength) + step) * 10) / 10 });
 };
-el('noticeLength').oninput = () => {
-  const v = Number(el('noticeLength').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ noticeLength: v });
-};
-el('noticeLength').onblur = () => { el('noticeLength').value = String(state.noticeLength); };
+el('noticeLength').oninput = () => patchState({ noticeLength: el('noticeLength').value });
+el('preMonthly').oninput = () => patchState({ preMonthly: el('preMonthly').value });
 
 el('copySummary').onclick = async () => {
   const t = messages[currentLang()];
   const res = calculateFinalPay(state);
+  if (res.error) return;
   const pilnStr = state.noticeMode === 'none' ? 'HK$0.00' : fmtSignedHKD(res.pilnSigned, 2);
   const spLine = state.includeSeverance
     ? `\n${t.heroSpLabel}: HK$${fmtMoney(res.spTotal, 2)}`
@@ -381,7 +407,8 @@ el('copySummary').onclick = async () => {
     .replace('{alDays}', String(state.alDays))
     .replace('{alPay}', fmtMoney(res.alPayout, 2))
     .replace('{spLine}', spLine)
-    .replace('{total}', fmtMoney(res.totalPayout, 2));
+    .replace('{total}', fmtHKD(res.totalPayout))
+    .replace('{payer}', payer(t, res.totalPayout)) + '\n' + t.disclaimerShort;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);

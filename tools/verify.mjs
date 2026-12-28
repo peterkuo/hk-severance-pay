@@ -122,6 +122,7 @@ test('HK 713 ADW, PILN, untaken AL, disregarded carve-out, and SP/LSP boundary a
     includeSeverance: true,
     serviceYears: 6,
     preTransitionYears: 4,
+    preMonthly: 40000,
     baseMonthly: 40000,
     variablePay: 0,
     noticeMode: 'none',
@@ -137,6 +138,7 @@ test('HK 713 ADW, PILN, untaken AL, disregarded carve-out, and SP/LSP boundary a
     includeSeverance: true,
     serviceYears: 30,
     preTransitionYears: 28,
+    preMonthly: 30000,
     baseMonthly: 30000,
     variablePay: 0,
     noticeMode: 'none',
@@ -152,18 +154,42 @@ test('HK 713 ADW, PILN, untaken AL, disregarded carve-out, and SP/LSP boundary a
   assert.equal(calc.statutoryAnnualLeaveDays(9), 14);
   assert.equal(calc.statutoryAnnualLeaveDays(20), 14);
 
-  const clamped = calc.calculateFinalPay({
-    periodMode: '365',
-    baseMonthly: -500,
-    variablePay: -100,
-    disregardedDays: 999,
-    disregardedPay: 99999999,
-    alDays: -2
-  });
-  assert.equal(clamped.config.baseMonthly, 0);
-  assert.equal(clamped.config.disregardedDays, 364);
-  assert.equal(clamped.netDays, 1);
-  assert.equal(clamped.adw, 0);
+  assert.equal(calc.calculateFinalPay({ baseMonthly: -1 }).error, 'baseMonthly');
+  assert.equal(calc.calculateFinalPay({ alDays: -2 }).error, 'alDays');
+  assert.equal(spMaxCap.spPreTransition, 390000);
+  assert.equal(spMaxCap.spPostTransition, 0);
+});
+
+test('full exclusions preserve inputs, expose no money and recover with valid wages', () => {
+  for (const [periodMode, periodDays] of [['365',365], ['366',366], ['custom',1], ['custom',180]]) {
+    for (const disregardedDays of [periodDays, periodDays + 1, 999, -1, 0.5, '']) {
+      const result = calc.calculateFinalPay({ periodMode, periodDays, disregardedDays });
+      assert.equal(result.config.disregardedDays, disregardedDays);
+      assert.equal(result.error, 'disregardedDays');
+      assert.equal(result.totalPayout, undefined);
+      assert.equal(result.adw, undefined);
+    }
+    const remaining = calc.calculateFinalPay({ periodMode, periodDays, disregardedDays: periodDays - 1 });
+    assert.equal(remaining.netDays, 1);
+  }
+  assert.equal(calc.calculateFinalPay({ disregardedDays: 10 }).adw, 845.07);
+  assert.equal(calc.calculateFinalPay({ disregardedPay: 1 }).error, 'disregardedPay');
+  assert.equal(calc.calculateFinalPay({ disregardedDays: 10, disregardedPay: 300001 }).error, 'disregardedPay');
+  assert.equal(calc.calculateFinalPay({ disregardedDays: 10, disregardedPay: 300000 }).totalPayout, 0);
+  assert.equal(calc.calculateFinalPay({ noticeMode: 'pay' }).totalPayout, -20890.41);
+  assert.equal(calc.calculateFinalPay({ periodMode: 'custom', periodDays: 8, customTotalWages: 1, alDays: 1 }).alPayout, 0.13);
+});
+
+test('transition wage and cap before and after 1 May 2025', () => {
+  const cfg = { includeSeverance: true, serviceYears: 30, preTransitionYears: 20 };
+  assert.equal(calc.calculateFinalPay(cfg).error, 'preMonthly');
+  const capped = calc.calculateFinalPay({ ...cfg, preMonthly: 22500 });
+  assert.equal(capped.spPreTransition, 300000);
+  assert.equal(capped.spPostTransition, 90000);
+  const lower = calc.calculateFinalPay({ ...cfg, preMonthly: 12000 });
+  assert.equal(lower.spPreTransition, 160000);
+  assert.equal(lower.spPostTransition, 150000);
+  assert.equal(lower.spTotal, 310000);
 });
 
 test('one portable file with same version, full license, and exact whitelist links', () => {

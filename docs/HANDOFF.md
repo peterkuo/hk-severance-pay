@@ -2,13 +2,13 @@
 
 ## 專案定位與地區標記
 - **產品名稱**：HK 713 ADW & Final Pay（中文：香港 713 平均日薪與離職結算）
-- **Slug / Repo**：`hk-severance-pay` / `peterkuo/hk-severance-pay`（待建倉）
+- **Slug / Repo**：`hk-severance-pay` / `peterkuo/hk-severance-pay`
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`HK`**（公開清單 `webApps` 標記 `data-region="HK"`）。
 - **語系政策**：UI 支援 `[zh-TW, en]`（`zh-HK`/`zh-MO`/`zh-Hant` 對應 `zh-TW`，其餘語系回退 `en`）；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並標示香港（HK）。
-- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首純文字顯示 `v001 · Beta by TaiOne`）。
+- **目前版本**：`v003 · Beta`（本機）。
 
 ## 預覽編號與離線單檔
-- 執行 `node tools/icons.mjs` 產生圖示、`node tools/prepare-preview.mjs` 確認 `v001` 並建置 `offline.html`。
+- 執行 `node tools/icons.mjs` 產生圖示、`node tools/prepare-preview.mjs` 確認版號 並建置 `offline.html`。
 - `offline.html` 為單檔零 CDN 離線包，僅保留精確白名單 `#moreApps`（`https://peterkuo.github.io/webApps/`）與 `#feedback`（`https://peterkuo.github.io/webApps/feedback/`），含完整 MIT License。
 
 ## 本機預覽、測試與發布指令
@@ -45,7 +45,7 @@ node C:\projects\webApp\webapp-kit\tools\concurrency-gate.mjs release-slot <slot
 
 ## 已知限制與下一步
 - 轉正移除 `Beta` 標記前，須依 `webapp-kit/languages.md` 補齊全 18 語系 UI 並通過 `PERSONA-QA.md` 5 角色黑盒假人驗貨。
-- 待「GH 發布員」接手完成 GitHub 建倉、推送、Pages 啟用、線上驗收與 `directory-queue` 投遞。
+- 首版建倉紀錄見下。後續版本由發布窗口另行核對。
 
 ## GitHub 發布紀錄（GH 發布員）
 - **發布時間**：2026-12-26T21:00:51.433Z
@@ -56,3 +56,11 @@ node C:\projects\webApp\webapp-kit\tools\concurrency-gate.mjs release-slot <slot
 - **公關佇列**：已透過 `publish-app.mjs hk-severance-pay --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 · Beta
+
+[核心任務與裝置矩陣](../tools/test-profile.json)（R219）。
+
+- 2026-12-28。整期或超額剔除、無效工資與不完整數值暫停試算與複製，保留輸入。僅剩一天請核對舊值。正負淨額及付款方同步摘要，通知月數每次半月。轉制前另填月薪，超出總上限先扣轉制後段。依據與估算限制見 [知識庫](KNOWLEDGE.md)。
+- 畫面及離線包依 R219、R221、R224 以 Chrome 159 檢查。單元與建置驗證 21 項、共用煙霧 8 項、24 組瀏覽器模擬，含觸控、鍵盤輸入、英繁切換、重設復原與複製替身。另驗 10 輪雙頁並行、控制快取後斷網重載、file 單檔及 2027 警示。未實測手機硬體、原生分享與正式站。分享只帶工具網址，沒有外部試算資料切換。
+- 仍為香港雙語 Beta，未轉正。語言移入「？」。共用法規試算家族無宣告的直接引用者，香港轉制規則只適用本案。此次本機交驗，待獨立複驗。
