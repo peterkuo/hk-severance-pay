@@ -23,14 +23,17 @@ import {
   p07Date,
   p08AllocateLargestRemainder,
   p09Amortize,
+  p09DebtPayoffCompare,
   p10CashflowNpv,
+  p10PeriodicIrr,
+  p10MonthlyCashflowCalendar,
   p11SolveMonotone,
   p11SolveLinearRounded,
   p12ComparePlans
 } from './primitives.mjs';
 import { validateDescriptor, BUDGET_LIMITS } from './validate.mjs';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
 
 export function createBuiltinFormulaRegistry() {
   const map = new Map();
@@ -53,6 +56,33 @@ export function createBuiltinFormulaRegistry() {
     level: 2,
     evaluate(inputs) {
       return p10CashflowNpv(inputs.flowsMinor, inputs.discountRateBpsPerPeriod, inputs.rounding);
+    }
+  });
+
+  register({
+    id: 'finance.irr',
+    version: '1.0.0',
+    level: 2,
+    evaluate(inputs) {
+      return p10PeriodicIrr(inputs);
+    }
+  });
+
+  register({
+    id: 'finance.debtPayoff',
+    version: '1.0.0',
+    level: 2,
+    evaluate(inputs) {
+      return p09DebtPayoffCompare(inputs);
+    }
+  });
+
+  register({
+    id: 'ledger.dailyCashflow',
+    version: '1.0.0',
+    level: 2,
+    evaluate(inputs) {
+      return p10MonthlyCashflowCalendar(inputs);
     }
   });
 
