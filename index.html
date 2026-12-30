@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,9 +41,21 @@
         </span>
       </div>
       <div class="top-actions">
+        <button id="undoStepBtn" type="button" class="icon-btn" aria-label="Undo" disabled>↶</button>
+        <button id="redoStepBtn" type="button" class="icon-btn" aria-label="Redo" disabled>↷</button>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+
+    <div id="storageBanner" class="storage-banner" role="status" hidden>
+      <span data-text="storageRecoveryMsg">Saved settings use a newer or unreadable format. Running on safe defaults.</span>
+      <button id="recoverStorageBtn" type="button" class="btn-ghost" data-text="storageRecoverBtn">Reset saved data</button>
+    </div>
+
+    <div id="errorBanner" class="storage-banner" role="alert" hidden>
+      <span data-text="errorRecovery">Unexpected error. Reset inputs or reload.</span>
+      <button id="errorReset" type="button" class="btn-ghost" data-text="reset">Reset</button>
+    </div>
 
     <section class="card hero-card" aria-live="polite">
       <p id="expiry" class="insight-banner" data-tone="warn" data-text="expired" hidden></p>
@@ -242,13 +256,27 @@
       </div>
 
       <p class="statutory-bar" data-text="statutoryBar"></p>
+      <div class="trace-meta" dir="ltr">
+        <span data-text="traceLabel">Active rule:</span>
+        <code id="traceRuleVal">hk-eo713-2025-2026 · 2025-05-01</code>
+      </div>
 
       <div class="action-row">
         <button id="copySummary" type="button" class="btn-secondary">
           <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           <span data-text="copySummary">Copy 713 Breakdown</span>
         </button>
+        <button id="exportCsvBtn" type="button" class="btn-ghost" data-text="exportCsvBtn">CSV</button>
+        <button id="printBtn" type="button" class="btn-ghost" data-text="printBtn">Print</button>
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+
+      <div id="copyFallbackBox" class="copy-fallback" hidden>
+        <div class="copy-fallback-head">
+          <label for="copyFallbackArea" data-text="copyManualHint">Select and copy the breakdown:</label>
+          <button id="closeCopyFallbackBtn" type="button" class="btn-ghost" data-text="close">Close</button>
+        </div>
+        <textarea id="copyFallbackArea" rows="4" readonly></textarea>
       </div>
 
     </section>

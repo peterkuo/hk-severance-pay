@@ -68,3 +68,18 @@ node C:\projects\webApp\webapp-kit\tools\concurrency-gate.mjs release-slot <slot
 ## v003 第二次送驗 · Beta
 
 2026-12-28。修復小數逗號被數字欄吞掉後，年假及剔除日數放大十倍的錯額。按欄位判定整數或一位小數，保留非法原字，阻斷金額及複製。範圍見 [裝置矩陣](../tools/test-profile.json)。舊版已誤存成整數的天數無法推回原字串，請核對舊稿。
+
+## v004 本機候選
+
+phase6 wave4 HK-SEVERANCE-PAY-P2-001 摘要複製缺備援，單檔分享標題誤稱連結 local_candidate。Chrome 與離線版原例、邊界及恢復紀錄見 _codex-review/lifecycle-20261229/phase6/wave4/T4/hk-severance-pay.json。未提交、發布或獨立驗收。
+
+## v004 calculator-kit v1.0 同位取代（Wave-1 App #3｜UI 自動生成外殼實證）
+
+- **架構升級**：全面由共用母版 `calculator-kit`（純 L1 宣告式 DAG 描述檔 `calc-descriptor.js`／`tools/calculator-kit/descriptor.json`＋零浮點誤差 `BigInt` 引擎＋宣告式 UI 自動生成外殼 `mountCalculatorWorkbench`／`createStrictStateSchema` `calc-kit.js`＋薄轉接層 `calc.js`）原位取代舊版手寫算式與 DOM 狀態管線，完整保留既有 `calc.js` CommonJS 匯出介面（23/23 `tools/verify.mjs` 全綠）與 `v004` 工作樹防護。
+- **Parity Matrix（功能對照與浮點驗證缺陷修正）**：
+  - `preserved`：香港《僱傭條例》（第 57 章）713 12 個月平均日薪（ADW）與平均月薪（AMW）、不計算期間及工資剔除（整期或超額剔除嚴格回縮且不洩漏舊金額）、代通知金（應收／無／應付 × 月／日）、未放年假薪酬與未滿 90 日按比例提醒、遣散費／長服金（`HK$22,500 × 2/3 × 年資` 與 `HK$390,000` 總上限）及 2025-05-01 取消強積金對沖前後兩段拆帳（超出總上限先扣轉制後段）、小數點與逗號一位小數等價（`'1,5'` ≡ `'1.5'`）、預設不帶任何個人薪資參數的乾淨網址分享。
+  - `corrected`（修復工作樹已知缺陷 `HK-SEVERANCE-PAY-P2-001` 並移除浮點乘法依賴）：補齊二段式剪貼簿＋可選取 `<textarea>` 複製備援（根治 `HK-SEVERANCE-PAY-P2-001` 摘要複製缺備援），將一位小數欄位尺度檢查由浮點乘法 `!Number.isInteger(c[key] * 10)` 升級為精確十進位字串檢查，並修正 `@media print` 下 `.stepper` 隱藏加減鈕後的欄位寬度截斷問題。
+  - `improved`：接入 `mountCalculatorWorkbench` 與 `createStrictStateSchema`，自動獲得 50 步 `Undo / Redo`（含 `Ctrl+Z/Y` 與非法草稿嚴格隔離）、Web Locks＋二階段孤兒鎖修復多分頁安全儲存與 `v1 ↔ v2` 雙向無損鏡像回退、UTF-8 BOM 雙語 CSV 下載、列印後自動還原 `<details>` 之 A4 `@media print` 報表。
+- **驗收紀錄**：
+  - `node C:\projects\webApp\webapp-kit\tools\verify-calc-app.mjs hk-severance-pay --smoke`：PASS（7 Oracles、23/23 `tools/verify.mjs`、6/6 R230 probes 含 `effectiveDenominator`、`0 error / 0 warn` strict lint、8/8 `stability-smoke`）
+  - `webapp-kit/tests/calculator-kit.test.mjs`：10,807 組四方全量不抽樣對拍（`10,807 / 10,807` 100% 精確吻合，`0 regressions / 0 unresolved / 0 invariantFailures`）＋雙向遷移回退演練全綠。

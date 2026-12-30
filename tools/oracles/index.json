@@ -1,0 +1,500 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "hk-severance-pay",
+  "cases": [
+    {
+      "id": "HK-713-STD-365D-1M-5D-UPLIFT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-713",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "365",
+        "baseMonthly": "22000",
+        "variablePay": "36000",
+        "disregardedDays": "0",
+        "disregardedPay": "0",
+        "noticeMode": "receive",
+        "noticeUnit": "months",
+        "noticeLength": "1",
+        "alDays": "5",
+        "includeSeverance": false
+      },
+      "expected": {
+        "grossWagesHkd": "300000",
+        "adwCents": "82192",
+        "amwCents": "2500000",
+        "pilnSignedCents": "2500000",
+        "alPayoutCents": "410959",
+        "totalPayoutCents": "2910959",
+        "sevenThirteenUpliftCents": "349315"
+      },
+      "derivation": [
+        "12m gross = 22,000 * 12 + 36,000 = HK$300,000 over 365 days",
+        "ADW = round_half_up(300,000 * 100 / 365) = 82,192 cents (HK$821.92); AMW = 300,000 / 12 = HK$25,000.00",
+        "1m PILN = HK$25,000.00; 5d AL = round_half_up(300,000 * 50 * 100 / 3,650) = 410,959 cents (HK$4,109.59)",
+        "Total = HK$29,109.59; base-only baseline = 22,000 + round_half_up(264,000 * 50 * 100 / 3,650)=22,000 + 3,616.44 = 25,616.44 -> uplift = HK$3,493.15"
+      ]
+    },
+    {
+      "id": "HK-713-DISREGARDED-30D-10K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-713",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "365",
+        "baseMonthly": "22000",
+        "variablePay": "36000",
+        "disregardedDays": "30",
+        "disregardedPay": "10000",
+        "noticeMode": "none",
+        "alDays": "5",
+        "includeSeverance": false
+      },
+      "expected": {
+        "netWagesHkd": "290000",
+        "netDays": "335",
+        "adwCents": "86567",
+        "pilnSignedCents": "0",
+        "alPayoutCents": "432836"
+      },
+      "derivation": [
+        "Net wages = 300,000 - 10,000 = HK$290,000; Net days = 365 - 30 = 335 days",
+        "ADW = round_half_up(290,000 * 100 / 335) = 86,567 cents (HK$865.67)",
+        "5d AL = round_half_up(290,000 * 50 * 100 / 3,350) = 432,836 cents (HK$4,328.36)"
+      ]
+    },
+    {
+      "id": "HK-713-LEAP-366D-PAY-7D-PILN",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-s6-s7",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "366",
+        "baseMonthly": "18300",
+        "variablePay": "0",
+        "disregardedDays": "0",
+        "disregardedPay": "0",
+        "noticeMode": "pay",
+        "noticeUnit": "days",
+        "noticeLength": "7",
+        "alDays": "4",
+        "includeSeverance": false
+      },
+      "expected": {
+        "netDays": "366",
+        "adwCents": "60000",
+        "pilnSignedCents": "-420000",
+        "alPayoutCents": "240000",
+        "totalPayoutCents": "-180000"
+      },
+      "derivation": [
+        "12m gross = 18,300 * 12 = 219,600 over 366 days -> ADW = HK$600.00 exact",
+        "Employee pays 7d PILN = -HK$4,200.00 (-420,000 cents); 4d AL = +HK$2,400.00 -> net = -HK$1,800.00 (-180,000 cents)"
+      ]
+    },
+    {
+      "id": "HK-713-CUSTOM-60D-PRORATA-WARN",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-s41AA",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "custom",
+        "periodDays": "60",
+        "customTotalWages": "42000",
+        "disregardedDays": "0",
+        "disregardedPay": "0",
+        "noticeMode": "receive",
+        "noticeUnit": "days",
+        "noticeLength": "7",
+        "alDays": "1",
+        "includeSeverance": false
+      },
+      "expected": {
+        "proRataAlWarning": true,
+        "adwCents": "70000",
+        "pilnSignedCents": "490000",
+        "alPayoutCents": "70000",
+        "totalPayoutCents": "560000"
+      },
+      "derivation": [
+        "60 days <= 92 days -> proRataAlWarning = true",
+        "ADW = 42,000 / 60 = HK$700.00; 7d PILN = HK$4,900.00; 1d AL = HK$700.00 -> total = HK$5,600.00"
+      ]
+    },
+    {
+      "id": "HK-713-SP-22500-CAP-MAY2025-SPLIT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-s31G",
+        "MPF-Offset-Abolition-2025-05-01",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "365",
+        "baseMonthly": "40000",
+        "variablePay": "0",
+        "noticeMode": "none",
+        "alDays": "0",
+        "includeSeverance": true,
+        "serviceYears": "6",
+        "preTransitionYears": "4",
+        "preMonthly": "40000"
+      },
+      "expected": {
+        "spEligible": true,
+        "spMonthlyUsedCents": "2250000",
+        "spPreTransitionCents": "6000000",
+        "spPostTransitionCents": "3000000",
+        "spTotalCents": "9000000"
+      },
+      "derivation": [
+        "Monthly salary HK$40,000 capped at statutory HK$22,500 -> HK$22,500 * 2/3 = HK$15,000 per year",
+        "Pre-1 May 2025 (4y): 4 * 15,000 = HK$60,000; Post-1 May 2025 (2y): 2 * 15,000 = HK$30,000 -> total HK$90,000"
+      ]
+    },
+    {
+      "id": "HK-713-SP-390K-TOTAL-CAP-PRE-PRIORITY",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-s31G",
+        "hk-severance-pay/tools/verify.mjs"
+      ],
+      "input": {
+        "periodMode": "365",
+        "baseMonthly": "30000",
+        "variablePay": "0",
+        "noticeMode": "none",
+        "alDays": "0",
+        "includeSeverance": true,
+        "serviceYears": "30",
+        "preTransitionYears": "28",
+        "preMonthly": "30000"
+      },
+      "expected": {
+        "spPreTransitionCents": "39000000",
+        "spPostTransitionCents": "0",
+        "spTotalCents": "39000000"
+      },
+      "derivation": [
+        "Pre-transition 28y * HK$15,000 = HK$420,000 capped at statutory maximum HK$390,000 -> remaining post-transition cap = HK$0"
+      ]
+    },
+    {
+      "id": "HK-713-TENTHS-23-YEARS-PARITY",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-eo713-2025-2026",
+      "sourceRefs": [
+        "HK-EO-Cap57-713",
+        "HK-EO-Cap57-s31G",
+        "MPF-Offset-Abolition-2025-05-01"
+      ],
+      "input": {
+        "periodMode": "365",
+        "baseMonthly": "18250",
+        "variablePay": "0",
+        "disregardedDays": "0",
+        "disregardedPay": "0",
+        "noticeMode": "none",
+        "alDays": "2.3",
+        "includeSeverance": true,
+        "serviceYears": "4.6",
+        "preTransitionYears": "2.3",
+        "preMonthly": "15000"
+      },
+      "expected": {
+        "grossWagesHkd": "219000",
+        "adwCents": "60000",
+        "amwCents": "1825000",
+        "alPayoutCents": "138000",
+        "spPreTransitionCents": "2300000",
+        "spPostTransitionCents": "2798333",
+        "spTotalCents": "5098333",
+        "totalPayoutCents": "5236333"
+      },
+      "derivation": [
+        "12m gross = 18,250 * 12 = HK$219,000 over 365 days -> ADW = HK$600.00 (60,000 cents), AMW = HK$18,250.00",
+        "2.3d AL tenths compatibility case = 2.3 * HK$600 = HK$1,380.00 (138,000 cents)",
+        "Pre-1 May 2025 SP (2.3y at HK$15,000): 15,000 * 2/3 * 2.3 = HK$23,000.00 (2,300,000 cents)",
+        "Post-1 May 2025 SP (4.6 - 2.3 = 2.3y at HK$18,250): round_half_up(18,250 * 23 * 100 / 15) = 2,798,333 cents (HK$27,983.33)",
+        "Total payout = 138,000 + 2,300,000 + 2,798,333 = 5,236,333 cents (HK$52,363.33)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "HK-713-AMOUNT-001: Whole non-negative HKD up to 20,000,000 rejecting fractions and malformed separators",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "20000000",
+      "grouped": [
+        "1,000",
+        null
+      ],
+      "extra": [
+        [
+          "22000",
+          22000
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "1,5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "20000000",
+          20000000
+        ],
+        [
+          "20000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "baseMonthlyField": {
+        "basis": "HK-713-FIELD-BASE-001: Invalid baseMonthly retracts totalPayoutCents and recovers cleanly",
+        "field": "baseMonthly",
+        "outputId": "totalPayoutCents",
+        "valid": [
+          "22000",
+          2910959
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1.5",
+            null
+          ],
+          [
+            "1,000",
+            null
+          ],
+          [
+            "2000001",
+            null
+          ],
+          [
+            "0",
+            349315
+          ],
+          [
+            "22000",
+            2910959
+          ]
+        ]
+      },
+      "alDaysField": {
+        "basis": "HK-713-FIELD-AL-001: Untaken annual leave accepts tenths up to 120.0 and retracts on excess precision",
+        "field": "alDays",
+        "outputId": "alPayoutCents",
+        "valid": [
+          "5",
+          410959
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.5",
+            null
+          ],
+          [
+            "1.55",
+            null
+          ],
+          [
+            "120.1",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1.5",
+            123288
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "spTwoYearEligibilityBoundary": {
+        "basis": "HK-EO-S31G-24M-THRESHOLD: Severance payment eligibility requires >= 2.0 years continuous service",
+        "field": "serviceYears",
+        "outputId": "spEligible",
+        "before": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "1.9",
+            "preTransitionYears": "0"
+          },
+          false
+        ],
+        "at": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "2.0",
+            "preTransitionYears": "0"
+          },
+          true
+        ],
+        "after": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "2.1",
+            "preTransitionYears": "0"
+          },
+          true
+        ]
+      },
+      "spMonthlyWageCapBoundary": {
+        "basis": "HK-EO-S31G-22500-CAP: Severance monthly wage capped at HK$22,500",
+        "field": "baseMonthly",
+        "outputId": "spMonthlyUsedCents",
+        "before": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "3",
+            "preTransitionYears": "0",
+            "variablePay": "0",
+            "baseMonthly": "22499"
+          },
+          2249900
+        ],
+        "at": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "3",
+            "preTransitionYears": "0",
+            "variablePay": "0",
+            "baseMonthly": "22500"
+          },
+          2250000
+        ],
+        "after": [
+          {
+            "includeSeverance": true,
+            "serviceYears": "3",
+            "preTransitionYears": "0",
+            "variablePay": "0",
+            "baseMonthly": "22501"
+          },
+          2250000
+        ]
+      }
+    },
+    "effectiveDenominators": {
+      "adwNetDays": {
+        "basis": "HK-713-EFF-DENOM-001: Effective working days (periodDays - disregardedDays) must stay >= 1 across direct edits and period shortening",
+        "outputId": "adwCents",
+        "unit": 1,
+        "scenarios": {
+          "normal": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "100",
+              "customTotalWages": "80000",
+              "disregardedDays": "20",
+              "disregardedPay": "0"
+            },
+            "denominator": 80,
+            "result": 100000
+          },
+          "last": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "100",
+              "customTotalWages": "1500",
+              "disregardedDays": "99",
+              "disregardedPay": "0"
+            },
+            "denominator": 1,
+            "result": 150000
+          },
+          "zero": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "100",
+              "customTotalWages": "80000",
+              "disregardedDays": "100",
+              "disregardedPay": "0"
+            },
+            "denominator": 0
+          },
+          "excess": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "100",
+              "customTotalWages": "80000",
+              "disregardedDays": "105",
+              "disregardedPay": "0"
+            },
+            "denominator": -5
+          },
+          "shortened": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "99",
+              "customTotalWages": "80000",
+              "disregardedDays": "99",
+              "disregardedPay": "0"
+            },
+            "denominator": 0
+          },
+          "zeroNumerator": {
+            "input": {
+              "periodMode": "custom",
+              "periodDays": "100",
+              "customTotalWages": "0",
+              "disregardedDays": "0",
+              "disregardedPay": "0"
+            },
+            "denominator": 100,
+            "result": 0
+          }
+        }
+      }
+    }
+  }
+}

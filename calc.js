@@ -1,17 +1,40 @@
 'use strict';
 
-// Hong Kong Employment Ordinance (Cap. 57) — 713 ADW, Payment in Lieu of Notice,
-// Untaken Annual Leave Payout, and Optional Statutory Severance / Long Service Payment.
-// Reference constants: 2025–2026 HK Labour Department guidelines & MPF Offsetting Abolition (1 May 2025).
+// Single-source-of-truth adapter for Hong Kong Employment Ordinance (Cap. 57) 713 ADW/AMW,
+// Payment in Lieu of Notice, Untaken Annual Leave, and Severance / LSP (1 May 2025 MPF offsetting split),
+// delegating 100% of statutory arithmetic & denominator guards to calculator-kit + descriptor.
+const HKCalc = (() => {
+const isNodeCjs = typeof module !== 'undefined' && typeof require === 'function';
+const CK = isNodeCjs
+  ? require('./calc-kit.js')
+  : (typeof CalculatorKit !== 'undefined' ? CalculatorKit : null);
+const DESCRIPTOR = isNodeCjs
+  ? require('./calc-descriptor.js')
+  : (typeof CalculatorDescriptor !== 'undefined' ? CalculatorDescriptor : null);
 
-const STATUTORY_SP_MONTHLY_CAP = 22500;
-const STATUTORY_SP_TOTAL_CAP = 390000;
+if (!CK || !DESCRIPTOR) {
+  throw new Error('CalculatorKit runtime and CalculatorDescriptor must be loaded before calc.js');
+}
+
+const kitEngine = CK.createCalculatorEngine(DESCRIPTOR);
+const HK_PARAMS = DESCRIPTOR.params.hk2026;
+
+const STATUTORY_SP_MONTHLY_CAP = Number(HK_PARAMS.spMonthlyCapHkd);
+const STATUTORY_SP_TOTAL_CAP = Number(HK_PARAMS.spTotalCapCents) / 100;
 const STATUTORY_SP_RATE = 2 / 3;
+
 const LAW_META = Object.freeze({
-  region: 'HK', taxYear: 2026, effectiveFrom: '2025-05-01', reviewDue: '2026-12-31',
-  authority: 'Hong Kong Labour Department',
-  officialUrl: 'https://www.labour.gov.hk/tc/labour/avgMonthSalaryCalculator.htm'
+  region: DESCRIPTOR.LAW_META.region,
+  taxYear: DESCRIPTOR.LAW_META.taxYear,
+  effectiveFrom: DESCRIPTOR.LAW_META.effectiveFrom,
+  reviewDue: DESCRIPTOR.LAW_META.reviewDue,
+  authority: DESCRIPTOR.LAW_META.authority,
+  officialUrl: DESCRIPTOR.LAW_META.officialUrl
 });
+
+function isLawReviewDue(now = new Date()) {
+  return CK.checkLawReviewDue(DESCRIPTOR.LAW_META, now).due;
+}
 
 function clamp(n, min, max, fallback) {
   const num = Number(n);
@@ -19,13 +42,15 @@ function clamp(n, min, max, fallback) {
   return Math.min(max, Math.max(min, num));
 }
 
-// Prices are entered in whole HKD. Round each payable item once, to cents,
-// using half-up on the magnitude. This is an estimate, not a statutory rounding rule.
-function cents(numerator, denominator) {
-  return Math.floor((numerator * 100 + denominator / 2) / denominator);
+function formatTenthsCanonical(n) {
+  const scaled = Math.round(Number(n) * 10);
+  if (scaled % 10 === 0) return String(scaled / 10);
+  const neg = scaled < 0 ? '-' : '';
+  const abs = Math.abs(scaled);
+  return `${neg}${Math.floor(abs / 10)}.${abs % 10}`;
 }
 
-// Read the complete text before conversion. A number input may silently turn 1,5 into 15.
+// Strict text parser preserving raw invalid drafts without whitespace trimming or separator stripping (HK P0-002).
 function parseAmount(value, tenths) {
   if (typeof value !== 'string') return Number.isFinite(value) ? value : '';
   const syntax = tenths ? /^[0-9]+(?:[.,][0-9])?$/ : /^[0-9]+$/;
@@ -34,13 +59,42 @@ function parseAmount(value, tenths) {
   return n <= Number.MAX_SAFE_INTEGER ? n : value;
 }
 
+function parseInputStrict(raw, { tenths = false, min = 0, max = Number.MAX_SAFE_INTEGER, allowEmpty = false } = {}) {
+  if (allowEmpty && (raw === '' || raw === null || raw === undefined)) {
+    return { ok: true, value: '' };
+  }
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < min || raw > max) return { ok: false, value: null };
+    const validScale = tenths ? /^\d+(?:\.\d)?$/.test(String(raw)) : Number.isInteger(raw);
+    return validScale ? { ok: true, value: raw } : { ok: false, value: null };
+  }
+  if (typeof raw !== 'string') return { ok: false, value: null };
+  const syntax = tenths ? /^[0-9]+(?:[.,][0-9])?$/ : /^[0-9]+$/;
+  if (!syntax.test(raw)) return { ok: false, value: null };
+  const n = Number(raw.replace(',', '.'));
+  if (!Number.isFinite(n) || n < min || n > max) return { ok: false, value: null };
+  return { ok: true, value: n };
+}
+
 function normalizeConfig(raw = {}) {
   const cfg = {
-    schemaVersion: 1, periodMode: '365', periodDays: 180, customPeriodDays: 180,
-    baseMonthly: 22000, variablePay: 36000, customTotalWages: 150000,
-    disregardedDays: 0, disregardedPay: 0, noticeMode: 'receive',
-    noticeUnit: 'months', noticeLength: 1, alDays: 5,
-    includeSeverance: false, serviceYears: 3, preTransitionYears: 0, preMonthly: ''
+    schemaVersion: 1,
+    periodMode: '365',
+    periodDays: 180,
+    customPeriodDays: 180,
+    baseMonthly: 22000,
+    variablePay: 36000,
+    customTotalWages: 150000,
+    disregardedDays: 0,
+    disregardedPay: 0,
+    noticeMode: 'receive',
+    noticeUnit: 'months',
+    noticeLength: 1,
+    alDays: 5,
+    includeSeverance: false,
+    serviceYears: 3,
+    preTransitionYears: 0,
+    preMonthly: ''
   };
   for (const key of Object.keys(cfg)) {
     if (typeof cfg[key] !== 'number' && key !== 'preMonthly') continue;
@@ -58,71 +112,154 @@ function normalizeConfig(raw = {}) {
   return cfg;
 }
 
+function isValidStepScale(num, scale) {
+  if (typeof num !== 'number' || !Number.isFinite(num)) return false;
+  if (scale === 1) return Number.isInteger(num);
+  if (scale === 10) {
+    // Exact tenths check immune to IEEE-754 float drift like `2.3 * 10 === 22.999999999999996`!
+    return /^-?\d+(?:\.\d)?$/.test(String(num));
+  }
+  return Number.isInteger(num * scale);
+}
+
 function invalidField(c, gross) {
   const ranges = c.periodMode === 'custom'
     ? [['periodDays', 366, 1, 1], ['customTotalWages', 20000000]]
     : [['baseMonthly', 2000000], ['variablePay', 20000000]];
   ranges.push(['disregardedDays', c.periodDays - 1], ['disregardedPay', c.disregardedDays ? gross : 0]);
-  if (c.noticeMode !== 'none') ranges.push(c.noticeUnit === 'days'
-    ? ['noticeLength', 365] : ['noticeLength', 12, 10]);
+  if (c.noticeMode !== 'none') {
+    ranges.push(c.noticeUnit === 'days' ? ['noticeLength', 365] : ['noticeLength', 12, 10]);
+  }
   ranges.push(['alDays', 120, 10]);
   if (c.includeSeverance) {
     ranges.push(['serviceYears', 60, 10], ['preTransitionYears', c.serviceYears, 10]);
-    if (c.serviceYears >= 2 && c.preTransitionYears > 0) ranges.push(['preMonthly', 2000000, 1, 1]);
+    if (c.serviceYears >= 2 && c.preTransitionYears > 0) {
+      ranges.push(['preMonthly', 2000000, 1, 1]);
+    }
   }
   for (const [key, max, scale = 1, min = 0] of ranges) {
-    if (!Number.isFinite(c[key]) || c[key] < min || c[key] > max || !Number.isInteger(c[key] * scale)) return key;
+    if (!Number.isFinite(c[key]) || c[key] < min || c[key] > max || !isValidStepScale(c[key], scale)) {
+      return key;
+    }
   }
   return null;
 }
 
-function calculateFinalPay(raw = {}) {
+function evaluateStrictRaw(raw = {}, options = {}) {
   const cfg = normalizeConfig(raw);
   const grossWages = cfg.periodMode === 'custom'
     ? cfg.customTotalWages
     : cfg.baseMonthly * 12 + cfg.variablePay;
 
   const error = invalidField(cfg, grossWages);
-  if (error) return { config: cfg, error };
+  if (error) return { ok: false, config: cfg, error };
 
-  const netWages = grossWages - cfg.disregardedPay;
-  const netDays = cfg.periodDays - cfg.disregardedDays;
-  const refYearDays = cfg.periodMode === '366' ? 366 : 365;
-  // Monthly equivalent for shorter or adjusted periods is an estimate.
-  const monthlyNumerator = netWages * refYearDays;
-  const monthlyDenominator = netDays * 12;
-  const sign = cfg.noticeMode === 'receive' ? 1 : cfg.noticeMode === 'pay' ? -1 : 0;
-  const months = cfg.noticeUnit === 'months';
-  const length = months ? Math.round(cfg.noticeLength * 10) : cfg.noticeLength;
-  const leave = Math.round(cfg.alDays * 10);
-  const piln = sign * (months ? cents(monthlyNumerator * length, monthlyDenominator * 10)
-    : cents(netWages * length, netDays));
-  const annual = cents(netWages * leave, netDays * 10);
-  const baseAnnual = cfg.baseMonthly * 12;
-  const baseline = sign * (months ? cents(cfg.baseMonthly * length, 10)
-    : cents(baseAnnual * length, cfg.periodDays)) + cents(baseAnnual * leave, cfg.periodDays * 10);
+  const now = options.now instanceof Date ? options.now : new Date();
+  const hasExplicitDateOrClock = raw?.evaluationDate !== undefined || options.evaluationDate !== undefined || options.now !== undefined;
+  const dateCtx = CK.resolveUiEvaluationDate(
+    DESCRIPTOR,
+    raw?.evaluationDate ?? options.evaluationDate ?? (hasExplicitDateOrClock ? undefined : DESCRIPTOR.LAW_META.effectiveFrom),
+    now
+  );
+  if (dateCtx.status === 'notApplicable') {
+    return {
+      ok: false,
+      config: cfg,
+      error: 'evaluationDate',
+      dateCtx,
+      evalRes: {
+        status: 'notApplicable',
+        actionsAllowed: false,
+        reason: dateCtx.reason,
+        errorField: 'evaluationDate',
+        snapshot: null
+      }
+    };
+  }
 
-  // Monthly-rated employees electing the average wage for the post-transition part.
-  // The statutory cap consumes post-transition accrual first.
-  const spEligible = cfg.includeSeverance && cfg.serviceYears >= 2;
-  const cap = STATUTORY_SP_TOTAL_CAP * 100;
-  const wage = Math.min(monthlyNumerator, STATUTORY_SP_MONTHLY_CAP * monthlyDenominator);
-  const preYears = Math.round(cfg.preTransitionYears * 10);
-  const postYears = Math.round(cfg.serviceYears * 10) - preYears;
-  const pre = spEligible && preYears > 0 ? Math.min(cap,
-    cents(Math.min(cfg.preMonthly, STATUTORY_SP_MONTHLY_CAP) * preYears, 15)) : 0;
-  const post = spEligible ? Math.min(cap - pre, cents(wage * postYears, 15 * monthlyDenominator)) : 0;
+  const evalRes = kitEngine.evaluate({
+    periodMode: cfg.periodMode,
+    periodDays: cfg.periodMode === 'custom' ? String(cfg.periodDays) : '180',
+    baseMonthly: cfg.periodMode === 'custom' ? '22000' : String(cfg.baseMonthly),
+    variablePay: cfg.periodMode === 'custom' ? '36000' : String(cfg.variablePay),
+    customTotalWages: cfg.periodMode === 'custom' ? String(cfg.customTotalWages) : '150000',
+    disregardedDays: String(cfg.disregardedDays),
+    disregardedPay: String(cfg.disregardedPay),
+    noticeMode: cfg.noticeMode,
+    noticeUnit: cfg.noticeUnit,
+    noticeLength: cfg.noticeMode === 'none' ? '0' : formatTenthsCanonical(cfg.noticeLength),
+    alDays: formatTenthsCanonical(cfg.alDays),
+    includeSeverance: cfg.includeSeverance,
+    serviceYears: cfg.includeSeverance ? formatTenthsCanonical(cfg.serviceYears) : '0',
+    preTransitionYears: cfg.includeSeverance ? formatTenthsCanonical(cfg.preTransitionYears) : '0',
+    preMonthly: (cfg.includeSeverance && cfg.serviceYears >= 2 && cfg.preTransitionYears > 0)
+      ? String(cfg.preMonthly)
+      : '0'
+  }, {
+    evaluationDate: dateCtx.evaluationDate,
+    now
+  });
+
+  if (!evalRes.actionsAllowed || !evalRes.snapshot) {
+    return {
+      ok: false,
+      config: cfg,
+      error: evalRes.errorField || 'disregardedDays',
+      dateCtx,
+      evalRes
+    };
+  }
+
+  return { ok: true, config: cfg, dateCtx, evalRes };
+}
+
+function isValidCrossFieldConfig(raw = {}) {
+  const cfg = normalizeConfig(raw);
+  const grossWages = cfg.periodMode === 'custom'
+    ? cfg.customTotalWages
+    : cfg.baseMonthly * 12 + cfg.variablePay;
+  return invalidField(cfg, grossWages) === null;
+}
+
+function projectFinalPayFromStrict(strict) {
+  if (!strict.ok) {
+    if (strict.evalRes && strict.evalRes.status === 'notApplicable') {
+      return {
+        config: strict.config,
+        error: strict.error,
+        status: 'notApplicable',
+        reason: strict.evalRes.reason
+      };
+    }
+    return { config: strict.config, error: strict.error };
+  }
+
+  const o = strict.evalRes.snapshot.outputs;
+  const toNum = v => CK.toSafeIntegerOrThrow(v);
+
   return {
-    config: cfg, grossWages, netWages, netDays,
-    adw: cents(netWages, netDays) / 100,
-    amw: cents(monthlyNumerator, monthlyDenominator) / 100,
-    pilnMagnitude: Math.abs(piln) / 100, pilnSigned: piln / 100, alPayout: annual / 100,
-    proRataAlWarning: cfg.periodMode === 'custom' && cfg.periodDays <= 92,
-    sevenThirteenUplift: cfg.periodMode === 'custom' ? 0 : (piln + annual - baseline) / 100,
-    spEligible, spMonthlyUsed: spEligible ? cents(wage, monthlyDenominator) / 100 : 0,
-    spTotal: (pre + post) / 100, spPreTransition: pre / 100, spPostTransition: post / 100,
-    totalPayout: (piln + annual + pre + post) / 100
+    config: strict.config,
+    grossWages: toNum(o.grossWagesHkd),
+    netWages: toNum(o.netWagesHkd),
+    netDays: toNum(o.netDays),
+    adw: toNum(o.adwCents) / 100,
+    amw: toNum(o.amwCents) / 100,
+    pilnMagnitude: toNum(o.pilnMagnitudeCents) / 100,
+    pilnSigned: toNum(o.pilnSignedCents) / 100,
+    alPayout: toNum(o.alPayoutCents) / 100,
+    proRataAlWarning: Boolean(o.proRataAlWarning),
+    sevenThirteenUplift: toNum(o.sevenThirteenUpliftCents) / 100,
+    spEligible: Boolean(o.spEligible),
+    spMonthlyUsed: toNum(o.spMonthlyUsedCents) / 100,
+    spTotal: toNum(o.spTotalCents) / 100,
+    spPreTransition: toNum(o.spPreTransitionCents) / 100,
+    spPostTransition: toNum(o.spPostTransitionCents) / 100,
+    totalPayout: toNum(o.totalPayoutCents) / 100
   };
+}
+
+function calculateFinalPay(raw = {}, options = {}) {
+  return projectFinalPayFromStrict(evaluateStrictRaw(raw, options));
 }
 
 // Statutory Annual Leave entitlement table (Employment Ordinance s.41AA)
@@ -133,14 +270,22 @@ function statutoryAnnualLeaveDays(completedYears) {
   return Math.min(14, 7 + (y - 2));
 }
 
+return Object.freeze({
+  STATUTORY_SP_MONTHLY_CAP,
+  STATUTORY_SP_TOTAL_CAP,
+  STATUTORY_SP_RATE,
+  LAW_META,
+  isLawReviewDue,
+  parseInputStrict,
+  normalizeConfig,
+  isValidCrossFieldConfig,
+  evaluateStrictRaw,
+  projectFinalPayFromStrict,
+  calculateFinalPay,
+  statutoryAnnualLeaveDays
+});
+})();
+
 if (typeof module !== 'undefined') {
-  module.exports = {
-    STATUTORY_SP_MONTHLY_CAP,
-    STATUTORY_SP_TOTAL_CAP,
-    STATUTORY_SP_RATE,
-    LAW_META,
-    normalizeConfig,
-    calculateFinalPay,
-    statutoryAnnualLeaveDays
-  };
+  module.exports = HKCalc;
 }
